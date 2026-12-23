@@ -1,0 +1,24 @@
+load("@rules_cc//cc:defs.bzl", "cc_test")
+load("//:copts.bzl", "NES_COPTS")
+
+cc_test(
+    name = "registers_test",
+    size = "small",
+    srcs = ["registers_test.cpp"],
+    copts = NES_COPTS,
+    deps = [
+        "//src/cpu:registers",
+        "@googletest//:gtest_main",
+    ],
+)
+
+cc_test(
+    name = "alu_test",
+    size = "small",
+    srcs = ["alu_test.cpp"],
+    copts = NES_COPTS,
+    deps = [
+        "//src/cpu:alu",
+        "@googletest//:gtest_main",
+    ],
+)
