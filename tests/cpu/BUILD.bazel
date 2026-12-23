@@ -22,3 +22,26 @@ cc_test(
         "@googletest//:gtest_main",
     ],
 )
+
+cc_test(
+    name = "addressing_test",
+    size = "small",
+    srcs = ["addressing_test.cpp"],
+    copts = NES_COPTS,
+    deps = [
+        "//src/cpu:addressing",
+        "//src/memory:flat_memory",
+        "@googletest//:gtest_main",
+    ],
+)
+
+cc_test(
+    name = "opcodes_test",
+    size = "small",
+    srcs = ["opcodes_test.cpp"],
+    copts = NES_COPTS,
+    deps = [
+        "//src/cpu:opcodes",
+        "@googletest//:gtest_main",
+    ],
+)

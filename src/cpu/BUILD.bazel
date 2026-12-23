@@ -16,3 +16,22 @@ cc_library(
     hdrs = ["alu.h"],
     copts = NES_COPTS,
 )
+
+cc_library(
+    name = "addressing",
+    srcs = ["addressing.cpp"],
+    hdrs = ["addressing.h"],
+    copts = NES_COPTS,
+    deps = [
+        ":registers",
+        "//src/memory:bus",
+    ],
+)
+
+cc_library(
+    name = "opcodes",
+    srcs = ["opcodes.cpp"],
+    hdrs = ["opcodes.h"],
+    copts = NES_COPTS,
+    deps = [":addressing"],
+)
