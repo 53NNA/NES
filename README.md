@@ -31,6 +31,7 @@ under `tests/`.
 |---|---|
 | `src/memory/bus.h` | How the CPU reads and writes memory |
 | `src/memory/flat_memory` | 64 KB of plain RAM for running the CPU on its own |
+| `src/memory/nes_bus` | The real NES memory map: RAM, plus sockets for the other hardware |
 | `src/cpu/registers` | The CPU's registers and flags |
 | `src/cpu/alu` | Arithmetic and shifts |
 | `src/cpu/addressing` | Finds the address an instruction works on |

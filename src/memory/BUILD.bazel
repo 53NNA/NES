@@ -16,3 +16,11 @@ cc_library(
     copts = NES_COPTS,
     deps = [":bus"],
 )
+
+cc_library(
+    name = "nes_bus",
+    srcs = ["nes_bus.cpp"],
+    hdrs = ["nes_bus.h"],
+    copts = NES_COPTS,
+    deps = [":bus"],
+)
