@@ -129,6 +129,62 @@ TEST_F(NesBusTest, NothingAnswersAtTheTestRegisters) {
     EXPECT_EQ(totalAccesses(), 0);
 }
 
+// The next four tests together check every one of the 65,536 addresses.
+
+TEST_F(NesBusTest, EveryRamAddressMapsToTheRightByte) {
+    for (int address = 0x0000; address <= 0x1FFF; address++) {
+        int original = address % 0x0800;
+        uint8_t value = address % 251;
+
+        bus.write(original, value + 1);  // Make sure an old value cannot pass.
+        bus.write(address, value);
+        ASSERT_EQ(bus.read(original), value) << "address " << address;
+
+        bus.write(original, value + 2);
+        ASSERT_EQ(bus.read(address), uint8_t(value + 2)) << "address " << address;
+    }
+    EXPECT_EQ(totalAccesses(), 0);
+}
+
+TEST_F(NesBusTest, EveryPpuAddressMapsToTheRightRegister) {
+    for (int address = 0x2000; address <= 0x3FFF; address++) {
+        expectReaches(address, ppu, 0x11, 0x2000 + address % 8);
+        ASSERT_FALSE(HasFailure());  // Stop at the first wrong address.
+    }
+}
+
+TEST_F(NesBusTest, EveryApuAndControllerAddressIsPassedOnUnchanged) {
+    for (int address = 0x4000; address <= 0x4017; address++) {
+        expectReaches(address, apuAndControllers, 0x22, address);
+        ASSERT_FALSE(HasFailure());
+    }
+    for (int address = 0x4018; address <= 0x401F; address++) {
+        int before = totalAccesses();
+        bus.read(address);
+        bus.write(address, 0x01);
+        ASSERT_EQ(totalAccesses(), before) << "address " << address;
+    }
+}
+
+TEST_F(NesBusTest, EveryCartridgeAddressIsPassedOnUnchanged) {
+    for (int address = 0x4020; address <= 0xFFFF; address++) {
+        expectReaches(address, cartridge, 0x33, address);
+        ASSERT_FALSE(HasFailure());
+    }
+}
+
+TEST_F(NesBusTest, WritingToADeviceDoesNotChangeRam) {
+    for (int address = 0; address < 0x0800; address++) {
+        bus.write(address, 0xAA);
+    }
+    for (int address = 0x2000; address <= 0xFFFF; address++) {
+        bus.write(address, 0x55);
+    }
+    for (int address = 0; address < 0x0800; address++) {
+        ASSERT_EQ(bus.read(address), 0xAA) << "address " << address;
+    }
+}
+
 TEST_F(NesBusTest, UnconnectedReadsReturnTheLastValueOnTheBus) {
     EXPECT_EQ(bus.read(0x2000), 0x11);
     bus.connectPpu(nullptr);
