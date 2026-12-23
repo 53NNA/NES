@@ -21,3 +21,23 @@ scripts/setup.sh           # turns on formatting at commit time (once per clone)
 
 C++ files are formatted automatically when you commit. GitHub Actions checks the
 formatting and runs the tests on every pull request.
+
+## How the code is laid out
+
+Each part is its own Bazel library with its own tests, in the matching folder
+under `tests/`.
+
+| Part | What it does |
+|---|---|
+| `src/memory/bus.h` | How the CPU reads and writes memory |
+| `src/memory/flat_memory` | 64 KB of plain RAM for running the CPU on its own |
+| `src/cpu/registers` | The CPU's registers and flags |
+| `src/cpu/alu` | Arithmetic and shifts |
+| `src/cpu/addressing` | Finds the address an instruction works on |
+| `src/cpu/opcodes` | Table of what each of the 256 opcode bytes means |
+| `src/cpu/cpu` | The fetch, decode, execute loop, the stack and interrupts |
+| `src/cpu/instructions.cpp` | What each instruction does |
+
+The CPU runs one whole instruction at a time and reports how many cycles it
+took. It does not copy every bus access a real chip makes along the way.
+Graphics, sound, controllers and cartridges are not implemented yet.

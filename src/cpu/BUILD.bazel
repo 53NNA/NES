@@ -35,3 +35,20 @@ cc_library(
     copts = NES_COPTS,
     deps = [":addressing"],
 )
+
+cc_library(
+    name = "cpu",
+    srcs = [
+        "cpu.cpp",
+        "instructions.cpp",
+    ],
+    hdrs = ["cpu.h"],
+    copts = NES_COPTS,
+    deps = [
+        ":addressing",
+        ":alu",
+        ":opcodes",
+        ":registers",
+        "//src/memory:bus",
+    ],
+)
