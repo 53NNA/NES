@@ -1,0 +1,29 @@
+#!/bin/bash
+# Formats C++ files as they are committed.
+#
+# Git commits the "staged" copy of a file, which can differ from the copy in
+# your folder. We format the staged copy directly, so edits you have not staged
+# never slip into the commit. Then we format the copy in your folder to match.
+set -euo pipefail
+
+clang_format=$(scripts/find-clang-format.sh)
+
+git diff --cached --name-only --diff-filter=ACMR -z -- '*.h' '*.cpp' |
+    while IFS= read -r -d '' file; do
+        mode=$(git ls-files --stage -- "$file" | cut -d ' ' -f 1)
+        # Skip symbolic links: their content is a path, not code.
+        [ "$mode" = "120000" ] && continue
+
+        old=$(git rev-parse ":$file")
+        new=$(git cat-file blob "$old" |
+            "$clang_format" --assume-filename="$file" |
+            git hash-object -w --stdin)
+
+        if [ "$old" != "$new" ]; then
+            git update-index --cacheinfo "$mode,$new,$file"
+            echo "formatted $file"
+        fi
+        if [ -f "$file" ]; then
+            "$clang_format" -i "$file"
+        fi
+    done

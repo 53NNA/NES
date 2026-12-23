@@ -1,0 +1,12 @@
+# Bazel output links
+/bazel-*
+
+# Editor and OS files
+.DS_Store
+.vscode/
+.idea/
+compile_commands.json
+.cache/
+
+# Game ROMs are copyrighted; never commit them
+*.nes
