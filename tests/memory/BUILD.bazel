@@ -1,0 +1,13 @@
+load("@rules_cc//cc:defs.bzl", "cc_test")
+load("//:copts.bzl", "NES_COPTS")
+
+cc_test(
+    name = "flat_memory_test",
+    size = "small",
+    srcs = ["flat_memory_test.cpp"],
+    copts = NES_COPTS,
+    deps = [
+        "//src/memory:flat_memory",
+        "@googletest//:gtest_main",
+    ],
+)
