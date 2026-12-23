@@ -1,0 +1,54 @@
+load("@rules_cc//cc:defs.bzl", "cc_library")
+load("//:copts.bzl", "NES_COPTS")
+
+package(default_visibility = ["//visibility:public"])
+
+cc_library(
+    name = "registers",
+    srcs = ["registers.cpp"],
+    hdrs = ["registers.h"],
+    copts = NES_COPTS,
+)
+
+cc_library(
+    name = "alu",
+    srcs = ["alu.cpp"],
+    hdrs = ["alu.h"],
+    copts = NES_COPTS,
+)
+
+cc_library(
+    name = "addressing",
+    srcs = ["addressing.cpp"],
+    hdrs = ["addressing.h"],
+    copts = NES_COPTS,
+    deps = [
+        ":registers",
+        "//src/memory:bus",
+    ],
+)
+
+cc_library(
+    name = "opcodes",
+    srcs = ["opcodes.cpp"],
+    hdrs = ["opcodes.h"],
+    copts = NES_COPTS,
+    deps = [":addressing"],
+)
+
+cc_library(
+    name = "cpu",
+    srcs = [
+        "cpu.cpp",
+        "instructions.cpp",
+    ],
+    hdrs = ["cpu.h"],
+    copts = NES_COPTS,
+    deps = [
+        ":addressing",
+        ":alu",
+        ":opcodes",
+        ":registers",
+        "//src/memory:bus",
+    ],
+)

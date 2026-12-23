@@ -1,0 +1,114 @@
+load("@rules_cc//cc:defs.bzl", "cc_library", "cc_test")
+load("//:copts.bzl", "NES_COPTS")
+
+cc_test(
+    name = "registers_test",
+    size = "small",
+    srcs = ["registers_test.cpp"],
+    copts = NES_COPTS,
+    deps = [
+        "//src/cpu:registers",
+        "@googletest//:gtest_main",
+    ],
+)
+
+cc_test(
+    name = "alu_test",
+    size = "small",
+    srcs = ["alu_test.cpp"],
+    copts = NES_COPTS,
+    deps = [
+        "//src/cpu:alu",
+        "@googletest//:gtest_main",
+    ],
+)
+
+cc_test(
+    name = "addressing_test",
+    size = "small",
+    srcs = ["addressing_test.cpp"],
+    copts = NES_COPTS,
+    deps = [
+        "//src/cpu:addressing",
+        "//src/memory:flat_memory",
+        "@googletest//:gtest_main",
+    ],
+)
+
+cc_test(
+    name = "opcodes_test",
+    size = "small",
+    srcs = ["opcodes_test.cpp"],
+    copts = NES_COPTS,
+    deps = [
+        "//src/cpu:opcodes",
+        "@googletest//:gtest_main",
+    ],
+)
+
+cc_library(
+    name = "cpu_fixture",
+    testonly = True,
+    hdrs = ["cpu_fixture.h"],
+    copts = NES_COPTS,
+    deps = [
+        "//src/cpu",
+        "//src/memory:flat_memory",
+        "@googletest//:gtest",
+    ],
+)
+
+cc_test(
+    name = "load_store_test",
+    size = "small",
+    srcs = ["load_store_test.cpp"],
+    copts = NES_COPTS,
+    deps = [
+        ":cpu_fixture",
+        "@googletest//:gtest_main",
+    ],
+)
+
+cc_test(
+    name = "arithmetic_test",
+    size = "small",
+    srcs = ["arithmetic_test.cpp"],
+    copts = NES_COPTS,
+    deps = [
+        ":cpu_fixture",
+        "@googletest//:gtest_main",
+    ],
+)
+
+cc_test(
+    name = "control_flow_test",
+    size = "small",
+    srcs = ["control_flow_test.cpp"],
+    copts = NES_COPTS,
+    deps = [
+        ":cpu_fixture",
+        "@googletest//:gtest_main",
+    ],
+)
+
+cc_test(
+    name = "interrupts_test",
+    size = "small",
+    srcs = ["interrupts_test.cpp"],
+    copts = NES_COPTS,
+    deps = [
+        ":cpu_fixture",
+        "@googletest//:gtest_main",
+    ],
+)
+
+cc_test(
+    name = "undocumented_test",
+    size = "small",
+    srcs = ["undocumented_test.cpp"],
+    copts = NES_COPTS,
+    deps = [
+        ":cpu_fixture",
+        "@googletest//:gtest_main",
+    ],
+)

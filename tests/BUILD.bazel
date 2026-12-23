@@ -1,8 +1,0 @@
-load("@rules_cc//cc:defs.bzl", "cc_test")
-
-cc_test(
-    name = "toolchain_test",
-    srcs = ["toolchain_test.cpp"],
-    copts = ["-Wall", "-Wextra", "-Werror"],
-    deps = ["@googletest//:gtest_main"],
-)

@@ -1,0 +1,18 @@
+load("@rules_cc//cc:defs.bzl", "cc_library")
+load("//:copts.bzl", "NES_COPTS")
+
+package(default_visibility = ["//visibility:public"])
+
+cc_library(
+    name = "bus",
+    hdrs = ["bus.h"],
+    copts = NES_COPTS,
+)
+
+cc_library(
+    name = "flat_memory",
+    srcs = ["flat_memory.cpp"],
+    hdrs = ["flat_memory.h"],
+    copts = NES_COPTS,
+    deps = [":bus"],
+)
