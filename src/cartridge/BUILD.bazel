@@ -1,0 +1,39 @@
+load("@rules_cc//cc:defs.bzl", "cc_library")
+load("//:copts.bzl", "NES_COPTS")
+
+package(default_visibility = ["//visibility:public"])
+
+cc_library(
+    name = "cartridge",
+    hdrs = ["cartridge.h"],
+    copts = NES_COPTS,
+)
+
+cc_library(
+    name = "cartridge_error",
+    hdrs = ["cartridge_error.h"],
+    copts = NES_COPTS,
+)
+
+cc_library(
+    name = "ines_header",
+    srcs = ["ines_header.cpp"],
+    hdrs = ["ines_header.h"],
+    copts = NES_COPTS,
+    deps = [
+        ":cartridge",
+        ":cartridge_error",
+    ],
+)
+
+cc_library(
+    name = "ines_loader",
+    srcs = ["ines_loader.cpp"],
+    hdrs = ["ines_loader.h"],
+    copts = NES_COPTS,
+    deps = [
+        ":cartridge",
+        ":cartridge_error",
+        ":ines_header",
+    ],
+)
