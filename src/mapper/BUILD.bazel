@@ -14,3 +14,27 @@ cc_library(
         "//src/memory:bus",
     ],
 )
+
+cc_library(
+    name = "nrom",
+    srcs = ["nrom.cpp"],
+    hdrs = ["nrom.h"],
+    copts = NES_COPTS,
+    deps = [":mapper"],
+)
+
+cc_library(
+    name = "uxrom",
+    srcs = ["uxrom.cpp"],
+    hdrs = ["uxrom.h"],
+    copts = NES_COPTS,
+    deps = [":mapper"],
+)
+
+cc_library(
+    name = "cnrom",
+    srcs = ["cnrom.cpp"],
+    hdrs = ["cnrom.h"],
+    copts = NES_COPTS,
+    deps = [":mapper"],
+)

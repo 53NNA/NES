@@ -21,3 +21,39 @@ cc_test(
         "@googletest//:gtest_main",
     ],
 )
+
+cc_test(
+    name = "nrom_test",
+    size = "small",
+    srcs = ["nrom_test.cpp"],
+    copts = NES_COPTS,
+    deps = [
+        ":test_cartridge",
+        "//src/mapper:nrom",
+        "@googletest//:gtest_main",
+    ],
+)
+
+cc_test(
+    name = "uxrom_test",
+    size = "small",
+    srcs = ["uxrom_test.cpp"],
+    copts = NES_COPTS,
+    deps = [
+        ":test_cartridge",
+        "//src/mapper:uxrom",
+        "@googletest//:gtest_main",
+    ],
+)
+
+cc_test(
+    name = "cnrom_test",
+    size = "small",
+    srcs = ["cnrom_test.cpp"],
+    copts = NES_COPTS,
+    deps = [
+        ":test_cartridge",
+        "//src/mapper:cnrom",
+        "@googletest//:gtest_main",
+    ],
+)
