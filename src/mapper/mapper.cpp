@@ -1,0 +1,68 @@
+#include "src/mapper/mapper.h"
+
+#include <string>
+#include <utility>
+
+#include "src/cartridge/cartridge_error.h"
+
+namespace {
+
+constexpr uint16_t kPrgRamStart = 0x6000;
+constexpr uint16_t kPrgRomStart = 0x8000;
+constexpr uint16_t kChrAddressMask = 0x1FFF;
+constexpr size_t kPrgRamUnit = 8 * 1024;
+
+void checkSize(const std::string& name, size_t size, size_t unit) {
+    if (size == 0 || size % unit != 0) {
+        throw CartridgeError(name + " must be a multiple of " + std::to_string(unit) +
+                             " bytes, but it is " + std::to_string(size));
+    }
+}
+
+}  // namespace
+
+Mapper::Mapper(Cartridge cartridge) : cartridge_(std::move(cartridge)) {
+    checkSize("PRG ROM", cartridge_.prgRom.size(), kPrgBankSize);
+    checkSize("CHR", cartridge_.chr.size(), kChrBankSize);
+    checkSize("PRG RAM", cartridge_.prgRam.size(), kPrgRamUnit);
+}
+
+uint8_t Mapper::read(uint16_t address) {
+    if (address >= kPrgRomStart) {
+        return cartridge_.prgRom[prgOffset(address) % cartridge_.prgRom.size()];
+    }
+    if (address >= kPrgRamStart) {
+        return cartridge_.prgRam[address - kPrgRamStart];
+    }
+    return 0;
+}
+
+void Mapper::write(uint16_t address, uint8_t value) {
+    if (address >= kPrgRomStart) {
+        // These simple boards do not switch the ROM off during a write, so the
+        // CPU and the ROM both drive the wires (a "bus conflict"). A 0 from
+        // either side wins, which works out as AND. Games avoid trouble by
+        // writing over a ROM byte that already holds the same value.
+        selectBank(value & read(address));
+    } else if (address >= kPrgRamStart) {
+        cartridge_.prgRam[address - kPrgRamStart] = value;
+    }
+}
+
+uint8_t Mapper::readChr(uint16_t address) const {
+    size_t offset = chrOffset(address & kChrAddressMask);
+    return cartridge_.chr[offset % cartridge_.chr.size()];
+}
+
+void Mapper::writeChr(uint16_t address, uint8_t value) {
+    if (cartridge_.chrIsRam) {
+        size_t offset = chrOffset(address & kChrAddressMask);
+        cartridge_.chr[offset % cartridge_.chr.size()] = value;
+    }
+}
+
+size_t Mapper::chrOffset(uint16_t address) const { return address; }
+
+void Mapper::selectBank(uint8_t /*value*/) {}
+
+size_t Mapper::prgRomSize() const { return cartridge_.prgRom.size(); }

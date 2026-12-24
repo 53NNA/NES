@@ -1,0 +1,23 @@
+load("@rules_cc//cc:defs.bzl", "cc_library", "cc_test")
+load("//:copts.bzl", "NES_COPTS")
+
+cc_library(
+    name = "test_cartridge",
+    testonly = True,
+    hdrs = ["test_cartridge.h"],
+    copts = NES_COPTS,
+    deps = ["//src/cartridge:cartridge"],
+)
+
+cc_test(
+    name = "mapper_test",
+    size = "small",
+    srcs = ["mapper_test.cpp"],
+    copts = NES_COPTS,
+    deps = [
+        ":test_cartridge",
+        "//src/mapper",
+        "//tests/cartridge:expect_error",
+        "@googletest//:gtest_main",
+    ],
+)
