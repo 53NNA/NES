@@ -35,6 +35,9 @@ under `tests/`.
 | `src/cartridge/cartridge.h` | What is inside a cartridge: ROM, RAM, mapper number, mirroring |
 | `src/cartridge/ines_header` | Reads and checks the 16-byte header of a `.nes` file |
 | `src/cartridge/ines_loader` | Turns a `.nes` file into a cartridge |
+| `src/mapper/mapper` | What all cartridge circuits (mappers) have in common |
+| `src/mapper/nrom`, `uxrom`, `cnrom` | The three kinds of mapper we support |
+| `src/mapper/mapper_factory` | Picks the right mapper for a cartridge |
 | `src/cpu/registers` | The CPU's registers and flags |
 | `src/cpu/alu` | Arithmetic and shifts |
 | `src/cpu/addressing` | Finds the address an instruction works on |
@@ -44,5 +47,5 @@ under `tests/`.
 
 The CPU runs one whole instruction at a time and reports how many cycles it
 took. It does not copy every bus access a real chip makes along the way.
-`.nes` files can be read but not played yet: graphics, sound, controllers and
-mappers are not implemented.
+Programs in `.nes` files can run if they use mapper 0, 2 or 3, but games are not
+playable yet: graphics, sound and controllers are not implemented.

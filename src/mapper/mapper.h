@@ -1,0 +1,55 @@
+#pragma once
+
+#include <cstddef>
+#include <cstdint>
+
+#include "src/cartridge/cartridge.h"
+#include "src/memory/bus.h"
+
+// The circuit inside a cartridge that decides which part of its memory the
+// console sees.
+//
+// The CPU has room for only 32 KB of cartridge program and the graphics chip
+// (PPU) for only 8 KB of tiles. Bigger games are cut into pieces called banks,
+// and the program asks the mapper to swap them in when they are needed.
+//
+// This base class does what all mappers have in common. A new kind of mapper
+// inherits from it and overrides the functions in the protected section.
+class Mapper : public Bus {
+  public:
+    // Takes over the cartridge's data. Throws CartridgeError if its sizes are
+    // not whole numbers of banks.
+    explicit Mapper(Cartridge cartridge);
+
+    // The CPU's side:
+    //   $4020-$5FFF  nothing: reads give 0
+    //   $6000-$7FFF  PRG RAM
+    //   $8000-$FFFF  PRG ROM: writing here talks to the mapper instead
+    uint8_t read(uint16_t address) override;
+    void write(uint16_t address, uint8_t value) override;
+
+    // The graphics chip's side: tiles at $0000-$1FFF. The PPU has its own bus,
+    // so these are separate from read() and write().
+    uint8_t readChr(uint16_t address) const;
+    void writeChr(uint16_t address, uint8_t value);
+
+  protected:
+    static constexpr size_t kPrgBankSize = 16 * 1024;
+    static constexpr size_t kChrBankSize = 8 * 1024;
+
+    // Which byte of PRG ROM appears at a CPU address in $8000-$FFFF? The result
+    // may be past the end of the ROM; it then wraps around to the start.
+    virtual size_t prgOffset(uint16_t address) const = 0;
+
+    // Which byte of CHR appears at a PPU address in $0000-$1FFF? Wraps in the
+    // same way. Without an override there is just one fixed bank.
+    virtual size_t chrOffset(uint16_t address) const;
+
+    // The program wrote `value` to $8000-$FFFF. Ignored without an override.
+    virtual void selectBank(uint8_t value);
+
+    size_t prgRomSize() const;
+
+  private:
+    Cartridge cartridge_;
+};

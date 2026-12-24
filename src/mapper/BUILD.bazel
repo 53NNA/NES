@@ -1,0 +1,55 @@
+load("@rules_cc//cc:defs.bzl", "cc_library")
+load("//:copts.bzl", "NES_COPTS")
+
+package(default_visibility = ["//visibility:public"])
+
+cc_library(
+    name = "mapper",
+    srcs = ["mapper.cpp"],
+    hdrs = ["mapper.h"],
+    copts = NES_COPTS,
+    deps = [
+        "//src/cartridge:cartridge",
+        "//src/cartridge:cartridge_error",
+        "//src/memory:bus",
+    ],
+)
+
+cc_library(
+    name = "nrom",
+    srcs = ["nrom.cpp"],
+    hdrs = ["nrom.h"],
+    copts = NES_COPTS,
+    deps = [":mapper"],
+)
+
+cc_library(
+    name = "uxrom",
+    srcs = ["uxrom.cpp"],
+    hdrs = ["uxrom.h"],
+    copts = NES_COPTS,
+    deps = [":mapper"],
+)
+
+cc_library(
+    name = "cnrom",
+    srcs = ["cnrom.cpp"],
+    hdrs = ["cnrom.h"],
+    copts = NES_COPTS,
+    deps = [":mapper"],
+)
+
+cc_library(
+    name = "mapper_factory",
+    srcs = ["mapper_factory.cpp"],
+    hdrs = ["mapper_factory.h"],
+    copts = NES_COPTS,
+    deps = [
+        ":cnrom",
+        ":mapper",
+        ":nrom",
+        ":uxrom",
+        "//src/cartridge:cartridge",
+        "//src/cartridge:cartridge_error",
+    ],
+)
