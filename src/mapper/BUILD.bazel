@@ -38,3 +38,18 @@ cc_library(
     copts = NES_COPTS,
     deps = [":mapper"],
 )
+
+cc_library(
+    name = "mapper_factory",
+    srcs = ["mapper_factory.cpp"],
+    hdrs = ["mapper_factory.h"],
+    copts = NES_COPTS,
+    deps = [
+        ":cnrom",
+        ":mapper",
+        ":nrom",
+        ":uxrom",
+        "//src/cartridge:cartridge",
+        "//src/cartridge:cartridge_error",
+    ],
+)
