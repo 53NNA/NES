@@ -40,6 +40,7 @@ under `tests/`.
 | `src/mapper/mapper_factory` | Picks the right mapper for a cartridge |
 | `src/console/console` | The whole NES: loads a game, connects the parts and runs them |
 | `src/console/interrupt_lines` | The NMI and IRQ wires into the CPU |
+| `src/ppu/mock_ppu` | Stand-in for the graphics chip: no picture, but sprite memory works |
 | `src/io/io_registers` | The registers at `$4000-$4017`: sound chip, controllers, DMA |
 | `src/io/controller` | A controller, which reports its 8 buttons one at a time |
 | `src/io/oam_dma` | Copies sprite data while the CPU is paused |

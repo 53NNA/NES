@@ -18,9 +18,9 @@ cc_test(
     srcs = ["oam_dma_test.cpp"],
     copts = NES_COPTS,
     deps = [
-        "//tests/console:fake_ppu",
         "//src/io:oam_dma",
         "//src/memory:nes_bus",
+        "//src/ppu:mock_ppu",
         "@googletest//:gtest_main",
     ],
 )

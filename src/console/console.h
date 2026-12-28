@@ -12,6 +12,7 @@
 #include "src/io/oam_dma.h"
 #include "src/mapper/mapper.h"
 #include "src/memory/nes_bus.h"
+#include "src/ppu/mock_ppu.h"
 
 // A whole NES with a cartridge in it, switched on and ready to run.
 //
@@ -47,6 +48,7 @@ class Console {
     // the bus can have side effects, just as it does for the CPU.
     Cpu& cpu();
     NesBus& bus();
+    MockPpu& ppu();
     InterruptLines& interrupts();
 
   private:
@@ -58,6 +60,7 @@ class Console {
 
     std::unique_ptr<Mapper> mapper_;
     NesBus bus_;
+    MockPpu ppu_;  // to be replaced by a real PPU
     OamDma oamDma_;
     Controller controller1_;
     Controller controller2_;

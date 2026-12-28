@@ -3,12 +3,12 @@
 #include <gtest/gtest.h>
 
 #include <algorithm>
+#include <array>
 #include <cstdio>
 #include <fstream>
 #include <vector>
 
 #include "tests/cartridge/expect_error.h"
-#include "tests/console/fake_ppu.h"
 
 namespace {
 
@@ -167,11 +167,9 @@ TEST(Console, DmaCopiesSpritesAndPausesTheCpu) {
         0x40,  // STA $4014
         0xEA,  // NOP
     }));
-    FakePpu ppu;
-    console.bus().connectPpu(&ppu);
-    std::vector<uint8_t> sprites;
+    std::array<uint8_t, 256> sprites;
     for (int i = 0; i < 256; i++) {
-        sprites.push_back(i);
+        sprites[i] = i;
         console.bus().write(0x0200 + i, i);
     }
 
@@ -179,10 +177,57 @@ TEST(Console, DmaCopiesSpritesAndPausesTheCpu) {
     // Reset 7, LDA 2 and STA 4 make 13. That is odd, so the DMA takes 514.
     EXPECT_EQ(console.step(), 4 + 514);
     EXPECT_EQ(console.cpuCycles(), 13u + 514u);
-    EXPECT_EQ(ppu.spriteData, sprites);
+    EXPECT_EQ(console.ppu().spriteMemory(), sprites);
 
-    EXPECT_EQ(console.step(), 2);  // The copy happens only once.
-    EXPECT_EQ(ppu.spriteData.size(), 256u);
+    // The copy happens only once, so later changes to RAM do not show up.
+    console.bus().write(0x0200, 0x99);
+    EXPECT_EQ(console.step(), 2);
+    EXPECT_EQ(console.ppu().spriteMemory(), sprites);
+}
+
+TEST(Console, DmaStartsAtTheChosenPlaceInSpriteMemory) {
+    Console console(makeCartridge({
+        0xA9,
+        0x10,  // LDA #$10
+        0x8D,
+        0x03,
+        0x20,  // STA $2003  start at position $10
+        0xA9,
+        0x02,  // LDA #$02
+        0x8D,
+        0x14,
+        0x40,  // STA $4014
+    }));
+    for (int i = 0; i < 256; i++) {
+        console.bus().write(0x0200 + i, i);
+    }
+    for (int i = 0; i < 4; i++) {
+        console.step();
+    }
+    for (int i = 0; i < 256; i++) {
+        int position = (0x10 + i) % 256;  // It wraps at the end.
+        ASSERT_EQ(console.ppu().spriteMemory()[position], i) << "position " << position;
+    }
+}
+
+TEST(Console, ProgramWaitsForVerticalBlank) {
+    // Almost every NES game starts with this loop.
+    Console console(makeCartridge({
+        0xAD,
+        0x02,
+        0x20,  // wait: LDA $2002
+        0x10,
+        0xFB,  //       BPL wait   loop while bit 7 is 0
+    }));
+    for (int i = 0; i < 10; i++) {
+        console.step();
+    }
+    EXPECT_EQ(console.cpu().reg.pc, kProgram);
+
+    console.ppu().setStatus(0x80);
+    console.step();
+    console.step();
+    EXPECT_EQ(console.cpu().reg.pc, kProgram + 5);
 }
 
 TEST(Console, DmaIsOneCycleShorterWhenItStartsOnAnEvenCycle) {
