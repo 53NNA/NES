@@ -2,3 +2,8 @@ module(name = "nes")
 
 bazel_dep(name = "rules_cc", version = "0.2.31")
 bazel_dep(name = "googletest", version = "1.18.0.bcr.1")
+
+# Public NES test programs, used only by the tests in tests/roms.
+test_roms = use_repo_rule("//tests/roms:test_roms.bzl", "test_roms")
+
+test_roms(name = "test_roms")

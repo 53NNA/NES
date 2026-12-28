@@ -37,6 +37,21 @@ save by itself, and saves when it is destroyed or when you call `saveGame()`.
 C++ files are formatted automatically when you commit. GitHub Actions checks the
 formatting and runs the tests on every pull request.
 
+## Test ROMs
+
+The tests in `tests/roms` run real NES test programs on the whole console. Bazel
+downloads them the first time, so that run needs an internet connection. They
+are not stored in this repo.
+
+- `nestest` is compared with a published log of a correct CPU: every register and
+  the cycle count, before each of its 8,991 instructions.
+- `instr_test-v5` tries every kind of instruction with many different inputs.
+- `instr_misc` and `cpu_reset` check addresses that wrap around and the reset
+  button.
+
+Some other CPU test ROMs need a real graphics or sound chip, or every bus access
+to be exact, so we cannot use them yet.
+
 ## How the code is laid out
 
 Each part is its own Bazel library with its own tests, in the matching folder
