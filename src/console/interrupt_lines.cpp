@@ -1,0 +1,25 @@
+#include "src/console/interrupt_lines.h"
+
+void InterruptLines::setNmi(bool on) {
+    if (on && !nmiOn_) {
+        nmiPending_ = true;
+    }
+    nmiOn_ = on;
+}
+
+void InterruptLines::setIrq(IrqSource source, bool on) {
+    uint8_t bit = static_cast<uint8_t>(source);
+    if (on) {
+        irqSources_ |= bit;
+    } else {
+        irqSources_ &= ~bit;
+    }
+}
+
+bool InterruptLines::takeNmi() {
+    bool wasPending = nmiPending_;
+    nmiPending_ = false;
+    return wasPending;
+}
+
+bool InterruptLines::irqRequested() const { return irqSources_ != 0; }

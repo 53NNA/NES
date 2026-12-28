@@ -70,17 +70,3 @@ cc_test(
         "@googletest//:gtest_main",
     ],
 )
-
-cc_test(
-    name = "mapper_integration_test",
-    size = "small",
-    srcs = ["mapper_integration_test.cpp"],
-    copts = NES_COPTS,
-    deps = [
-        "//src/cartridge:ines_loader",
-        "//src/cpu",
-        "//src/mapper:mapper_factory",
-        "//src/memory:nes_bus",
-        "@googletest//:gtest_main",
-    ],
-)

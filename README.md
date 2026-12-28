@@ -38,6 +38,9 @@ under `tests/`.
 | `src/mapper/mapper` | What all cartridge circuits (mappers) have in common |
 | `src/mapper/nrom`, `uxrom`, `cnrom` | The three kinds of mapper we support |
 | `src/mapper/mapper_factory` | Picks the right mapper for a cartridge |
+| `src/console/console` | The whole NES: loads a game, connects the parts and runs them |
+| `src/console/interrupt_lines` | The NMI and IRQ wires into the CPU |
+| `src/console/oam_dma` | Copies sprite data while the CPU is paused |
 | `src/cpu/registers` | The CPU's registers and flags |
 | `src/cpu/alu` | Arithmetic and shifts |
 | `src/cpu/addressing` | Finds the address an instruction works on |

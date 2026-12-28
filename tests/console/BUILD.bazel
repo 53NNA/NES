@@ -1,0 +1,59 @@
+load("@rules_cc//cc:defs.bzl", "cc_library", "cc_test")
+load("//:copts.bzl", "NES_COPTS")
+
+cc_library(
+    name = "fake_ppu",
+    testonly = True,
+    hdrs = ["fake_ppu.h"],
+    copts = NES_COPTS,
+    deps = ["//src/memory:bus"],
+)
+
+cc_test(
+    name = "oam_dma_test",
+    size = "small",
+    srcs = ["oam_dma_test.cpp"],
+    copts = NES_COPTS,
+    deps = [
+        ":fake_ppu",
+        "//src/console:oam_dma",
+        "//src/memory:nes_bus",
+        "@googletest//:gtest_main",
+    ],
+)
+
+cc_test(
+    name = "interrupt_lines_test",
+    size = "small",
+    srcs = ["interrupt_lines_test.cpp"],
+    copts = NES_COPTS,
+    deps = [
+        "//src/console:interrupt_lines",
+        "@googletest//:gtest_main",
+    ],
+)
+
+cc_test(
+    name = "console_test",
+    size = "small",
+    srcs = ["console_test.cpp"],
+    copts = NES_COPTS,
+    deps = [
+        ":fake_ppu",
+        "//src/console",
+        "//tests/cartridge:expect_error",
+        "@googletest//:gtest_main",
+    ],
+)
+
+cc_test(
+    name = "rom_integration_test",
+    size = "small",
+    srcs = ["rom_integration_test.cpp"],
+    copts = NES_COPTS,
+    deps = [
+        "//src/cartridge:ines_loader",
+        "//src/console",
+        "@googletest//:gtest_main",
+    ],
+)

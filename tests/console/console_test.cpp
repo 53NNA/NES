@@ -1,0 +1,221 @@
+#include "src/console/console.h"
+
+#include <gtest/gtest.h>
+
+#include <algorithm>
+#include <cstdio>
+#include <fstream>
+#include <vector>
+
+#include "tests/cartridge/expect_error.h"
+#include "tests/console/fake_ppu.h"
+
+namespace {
+
+constexpr uint16_t kProgram = 0x8000;
+constexpr uint16_t kNmiHandler = 0x9000;
+constexpr uint16_t kIrqHandler = 0xA000;
+
+// 32 KB of program ROM with `program` at $8000. Both interrupt handlers are RTI.
+std::vector<uint8_t> makePrgRom(const std::vector<uint8_t>& program) {
+    std::vector<uint8_t> rom(32768, 0xEA);  // NOP everywhere else
+    std::copy(program.begin(), program.end(), rom.begin());
+    rom[kNmiHandler - 0x8000] = 0x40;
+    rom[kIrqHandler - 0x8000] = 0x40;
+    const std::vector<uint8_t> vectors = {
+        kNmiHandler & 0xFF, kNmiHandler >> 8,  // $FFFA
+        kProgram & 0xFF,    kProgram >> 8,     // $FFFC
+        kIrqHandler & 0xFF, kIrqHandler >> 8,  // $FFFE
+    };
+    std::copy(vectors.begin(), vectors.end(), rom.end() - 6);
+    return rom;
+}
+
+Cartridge makeCartridge(const std::vector<uint8_t>& program) {
+    Cartridge cartridge;
+    cartridge.prgRom = makePrgRom(program);
+    cartridge.chr.resize(8192);
+    cartridge.prgRam.resize(8192);
+    return cartridge;
+}
+
+}  // namespace
+
+TEST(Console, StartsAtTheResetAddress) {
+    Console console(makeCartridge({}));
+    EXPECT_EQ(console.cpu().reg.pc, kProgram);
+    EXPECT_EQ(console.cpu().reg.sp, 0xFD);
+    EXPECT_EQ(console.cpuCycles(), 7u);  // The reset itself takes 7 cycles.
+}
+
+TEST(Console, LoadsARomFromDisk) {
+    const std::string path = ::testing::TempDir() + "console_test.nes";
+    std::vector<uint8_t> file = {'N', 'E', 'S', 0x1A, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
+    std::vector<uint8_t> prg = makePrgRom({0xA9, 0x42});  // LDA #$42
+    file.insert(file.end(), prg.begin(), prg.end());
+    std::ofstream(path, std::ios::binary)
+        .write(reinterpret_cast<const char*>(file.data()), file.size());
+
+    Console console(path);
+    std::remove(path.c_str());
+    console.step();
+    EXPECT_EQ(console.cpu().reg.a, 0x42);
+}
+
+TEST(Console, ReportsRomsItCannotRun) {
+    expectError([] { Console console(::testing::TempDir() + "missing.nes"); }, "cannot open");
+
+    Cartridge cartridge = makeCartridge({});
+    cartridge.mapperId = 99;
+    expectError([&] { Console console(cartridge); }, "mapper 99");
+}
+
+TEST(Console, StepRunsOneInstructionAndAddsUpCycles) {
+    Console console(makeCartridge({
+        0xA9,
+        0x42,  // LDA #$42   2 cycles
+        0x85,
+        0x10,  // STA $10    3 cycles
+        0xEE,
+        0x10,
+        0x00,  // INC $0010  6 cycles
+    }));
+    EXPECT_EQ(console.step(), 2);
+    EXPECT_EQ(console.cpu().reg.pc, 0x8002);
+    EXPECT_EQ(console.cpuCycles(), 7u + 2u);
+    EXPECT_EQ(console.step(), 3);
+    EXPECT_EQ(console.step(), 6);
+    EXPECT_EQ(console.cpuCycles(), 7u + 11u);
+    EXPECT_EQ(console.bus().read(0x0010), 0x43);
+}
+
+TEST(Console, ResetRestartsTheProgramAndKeepsRamAndTime) {
+    Console console(makeCartridge({0xEA}));
+    console.bus().write(0x0010, 0x42);
+    console.step();
+    console.interrupts().setNmi(true);
+    console.reset();
+
+    EXPECT_EQ(console.cpu().reg.pc, kProgram);
+    EXPECT_EQ(console.bus().read(0x0010), 0x42);
+    EXPECT_EQ(console.cpuCycles(), 7u + 2u + 7u);
+
+    console.step();  // The NMI from before the reset is forgotten.
+    EXPECT_EQ(console.cpu().reg.pc, kProgram + 1);
+}
+
+TEST(Console, NmiRunsTheHandlerOnce) {
+    Console console(makeCartridge({}));
+    console.interrupts().setNmi(true);
+
+    EXPECT_EQ(console.step(), 7);
+    EXPECT_EQ(console.cpu().reg.pc, kNmiHandler);
+    EXPECT_EQ(console.cpuCycles(), 7u + 7u);
+
+    console.step();  // RTI
+    EXPECT_EQ(console.cpu().reg.pc, kProgram);
+    console.step();  // The line is still on, but it does not fire again.
+    EXPECT_EQ(console.cpu().reg.pc, kProgram + 1);
+}
+
+TEST(Console, IrqWaitsUntilTheProgramAllowsIt) {
+    Console console(makeCartridge({0xEA, 0x58}));  // NOP, CLI
+    console.interrupts().setIrq(IrqSource::Mapper, true);
+
+    EXPECT_EQ(console.step(), 2);  // IRQs are off after a reset, so NOP runs.
+    EXPECT_EQ(console.step(), 2);  // CLI
+    EXPECT_EQ(console.step(), 7);
+    EXPECT_EQ(console.cpu().reg.pc, kIrqHandler);
+
+    // The device lets go, so the program carries on after the handler.
+    console.interrupts().setIrq(IrqSource::Mapper, false);
+    console.step();  // RTI
+    console.step();  // NOP
+    EXPECT_EQ(console.cpu().reg.pc, kProgram + 3);
+}
+
+TEST(Console, IrqRunsAgainIfTheDeviceDoesNotLetGo) {
+    Console console(makeCartridge({}));
+    console.cpu().reg.setFlag(kInterruptDisable, false);
+    console.interrupts().setIrq(IrqSource::Mapper, true);
+    console.step();
+    console.step();  // RTI
+    EXPECT_EQ(console.cpu().reg.pc, kProgram);
+    console.step();
+    EXPECT_EQ(console.cpu().reg.pc, kIrqHandler);
+}
+
+TEST(Console, NmiGoesFirstAndTheIrqIsNotLost) {
+    Console console(makeCartridge({}));
+    console.cpu().reg.setFlag(kInterruptDisable, false);
+    console.interrupts().setIrq(IrqSource::Mapper, true);
+    console.interrupts().setNmi(true);
+
+    console.step();
+    EXPECT_EQ(console.cpu().reg.pc, kNmiHandler);
+    console.step();  // RTI
+    console.step();
+    EXPECT_EQ(console.cpu().reg.pc, kIrqHandler);
+}
+
+TEST(Console, DmaCopiesSpritesAndPausesTheCpu) {
+    Console console(makeCartridge({
+        0xA9,
+        0x02,  // LDA #$02
+        0x8D,
+        0x14,
+        0x40,  // STA $4014
+        0xEA,  // NOP
+    }));
+    FakePpu ppu;
+    console.bus().connectPpu(&ppu);
+    std::vector<uint8_t> sprites;
+    for (int i = 0; i < 256; i++) {
+        sprites.push_back(i);
+        console.bus().write(0x0200 + i, i);
+    }
+
+    console.step();
+    // Reset 7, LDA 2 and STA 4 make 13. That is odd, so the DMA takes 514.
+    EXPECT_EQ(console.step(), 4 + 514);
+    EXPECT_EQ(console.cpuCycles(), 13u + 514u);
+    EXPECT_EQ(ppu.spriteData, sprites);
+
+    EXPECT_EQ(console.step(), 2);  // The copy happens only once.
+    EXPECT_EQ(ppu.spriteData.size(), 256u);
+}
+
+TEST(Console, DmaIsOneCycleShorterWhenItStartsOnAnEvenCycle) {
+    Console console(makeCartridge({
+        0xA5,
+        0x00,  // LDA $00    3 cycles instead of 2
+        0x8D,
+        0x14,
+        0x40,  // STA $4014
+    }));
+    console.step();
+    EXPECT_EQ(console.step(), 4 + 513);
+}
+
+TEST(Console, DmaStartsAfterTheInstructionThatAskedForIt) {
+    Console console(makeCartridge({
+        0xA2,
+        0x14,  // LDX #$14
+        0x9D,
+        0x00,
+        0x40,  // STA $4000,X  writes to $4014 in 5 cycles
+    }));
+    console.step();
+    // Reset 7, LDX 2 and STA 5 make 14. That is even, so the DMA takes 513.
+    EXPECT_EQ(console.step(), 5 + 513);
+}
+
+TEST(Console, AJammedCpuStaysJammedUntilReset) {
+    Console console(makeCartridge({0x02}));  // JAM
+    console.step();
+    console.interrupts().setNmi(true);
+    EXPECT_EQ(console.step(), 1);  // Time still passes.
+    EXPECT_TRUE(console.cpu().jammed());
+    console.reset();
+    EXPECT_FALSE(console.cpu().jammed());
+}
