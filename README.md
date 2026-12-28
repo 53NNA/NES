@@ -11,6 +11,21 @@ brew install bazelisk      # provides the `bazel` command
 scripts/setup.sh           # turns on formatting at commit time (once per clone)
 ```
 
+## Games and saves
+
+```
+roms/     put your .nes files here
+saves/    save files appear here: roms/zelda.nes saves to saves/zelda.sav
+```
+
+Git ignores what is inside both folders. Only games whose cartridge had a
+battery get a save file. Two games with the same file name would share one, so
+give them different names. To start a game from the beginning, delete its `.sav`
+file.
+
+Create a console with `Console console("roms/zelda.nes", "saves");`. It loads the
+save by itself, and saves when it is destroyed or when you call `saveGame()`.
+
 ## Everyday commands
 
 | Command | What it does |
@@ -40,6 +55,7 @@ under `tests/`.
 | `src/mapper/mapper_factory` | Picks the right mapper for a cartridge |
 | `src/console/console` | The whole NES: loads a game, connects the parts and runs them |
 | `src/console/interrupt_lines` | The NMI and IRQ wires into the CPU |
+| `src/save/save_file` | Reads and writes save files |
 | `src/ppu/mock_ppu` | Stand-in for the graphics chip: no picture, but sprite memory works |
 | `src/io/io_registers` | The registers at `$4000-$4017`: sound chip, controllers, DMA |
 | `src/io/controller` | A controller, which reports its 8 buttons one at a time |

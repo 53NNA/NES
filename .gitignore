@@ -10,3 +10,9 @@ compile_commands.json
 
 # Game ROMs are copyrighted; never commit them
 *.nes
+
+# Keep the roms and saves folders, but never commit what is inside them
+/roms/*
+!/roms/.gitkeep
+/saves/*
+!/saves/.gitkeep

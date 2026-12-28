@@ -27,5 +27,6 @@ cc_library(
         "//src/mapper:mapper_factory",
         "//src/memory:nes_bus",
         "//src/ppu:mock_ppu",
+        "//src/save:save_file",
     ],
 )

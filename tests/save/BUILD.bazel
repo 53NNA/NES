@@ -1,0 +1,23 @@
+load("@rules_cc//cc:defs.bzl", "cc_library", "cc_test")
+load("//:copts.bzl", "NES_COPTS")
+
+cc_library(
+    name = "temporary_folder",
+    testonly = True,
+    hdrs = ["temporary_folder.h"],
+    copts = NES_COPTS,
+    visibility = ["//tests:__subpackages__"],
+    deps = ["@googletest//:gtest"],
+)
+
+cc_test(
+    name = "save_file_test",
+    size = "small",
+    srcs = ["save_file_test.cpp"],
+    copts = NES_COPTS,
+    deps = [
+        ":temporary_folder",
+        "//src/save:save_file",
+        "@googletest//:gtest_main",
+    ],
+)

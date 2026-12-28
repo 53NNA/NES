@@ -61,6 +61,8 @@ void Mapper::writeChr(uint16_t address, uint8_t value) {
     }
 }
 
+const std::vector<uint8_t>& Mapper::prgRam() const { return cartridge_.prgRam; }
+
 size_t Mapper::chrOffset(uint16_t address) const { return address; }
 
 void Mapper::selectBank(uint8_t /*value*/) {}

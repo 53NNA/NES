@@ -3,6 +3,7 @@
 #include <cstdint>
 #include <memory>
 #include <string>
+#include <vector>
 
 #include "src/cartridge/cartridge.h"
 #include "src/console/interrupt_lines.h"
@@ -20,10 +21,18 @@
 // each part works is up to that part. To play another game, make a new Console.
 class Console {
   public:
-    // Loads a .nes file. Throws CartridgeError if we cannot run it.
-    explicit Console(const std::string& romPath);
+    // Loads a .nes file. If its cartridge has a battery, saved progress is kept
+    // in `saveFolder`: "roms/zelda.nes" uses "zelda.sav" there. Throws
+    // CartridgeError if we cannot run the game, or SaveFileError if it has a
+    // save file that we cannot use.
+    Console(const std::string& romPath, const std::string& saveFolder);
 
-    explicit Console(Cartridge cartridge);
+    // Uses a cartridge that is already in memory. Without a save path, progress
+    // is lost at the end, even if there is a battery.
+    explicit Console(Cartridge cartridge, const std::string& savePath = "");
+
+    // Switching the console off saves the game, as a battery would.
+    ~Console();
 
     // The parts point at each other, so a copy would be wired to the original.
     Console(const Console&) = delete;
@@ -36,6 +45,11 @@ class Console {
     // or run one instruction, plus the DMA it may have asked for. Returns how
     // many CPU cycles that took.
     int step();
+
+    // Writes the save file now, if this game has one and its memory changed. Call
+    // this now and then, so that a crash does not lose everything. Throws
+    // SaveFileError if it fails.
+    void saveGame();
 
     // All CPU cycles since the console was switched on.
     uint64_t cpuCycles() const;
@@ -58,7 +72,9 @@ class Console {
     // Every cycle that passes goes through here.
     void advance(int cycles);
 
+    std::string savePath_;  // empty if this game does not save
     std::unique_ptr<Mapper> mapper_;
+    std::vector<uint8_t> lastSavedRam_;
     NesBus bus_;
     MockPpu ppu_;  // to be replaced by a real PPU
     OamDma oamDma_;

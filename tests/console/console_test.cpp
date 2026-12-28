@@ -56,14 +56,14 @@ TEST(Console, LoadsARomFromDisk) {
     std::ofstream(path, std::ios::binary)
         .write(reinterpret_cast<const char*>(file.data()), file.size());
 
-    Console console(path);
+    Console console(path, ::testing::TempDir());
     std::remove(path.c_str());
     console.step();
     EXPECT_EQ(console.cpu().reg.a, 0x42);
 }
 
 TEST(Console, ReportsRomsItCannotRun) {
-    expectError([] { Console console(::testing::TempDir() + "missing.nes"); }, "cannot open");
+    expectError([] { Console console("missing.nes", "saves"); }, "cannot open");
 
     Cartridge cartridge = makeCartridge({});
     cartridge.mapperId = 99;

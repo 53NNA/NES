@@ -2,6 +2,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <vector>
 
 #include "src/cartridge/cartridge.h"
 #include "src/memory/bus.h"
@@ -32,6 +33,9 @@ class Mapper : public Bus {
     // so these are separate from read() and write().
     uint8_t readChr(uint16_t address) const;
     void writeChr(uint16_t address, uint8_t value);
+
+    // The memory that a battery keeps alive, if the cartridge has one.
+    const std::vector<uint8_t>& prgRam() const;
 
   protected:
     static constexpr size_t kPrgBankSize = 16 * 1024;
