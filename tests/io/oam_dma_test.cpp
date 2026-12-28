@@ -1,4 +1,4 @@
-#include "src/console/oam_dma.h"
+#include "src/io/oam_dma.h"
 
 #include <gtest/gtest.h>
 
@@ -8,7 +8,7 @@
 TEST(OamDma, WaitsForARequest) {
     OamDma dma;
     EXPECT_FALSE(dma.pending());
-    dma.write(0x4014, 0x02);
+    dma.request(0x02);
     EXPECT_TRUE(dma.pending());
 }
 
@@ -26,7 +26,7 @@ TEST(OamDma, CopiesTheWholePageInOrder) {
     bus.write(0x0400, 0x77);
 
     OamDma dma;
-    dma.write(0x4014, 0x03);
+    dma.request(0x03);
     dma.run(bus, 0);
 
     EXPECT_EQ(ppu.spriteData, sprites);

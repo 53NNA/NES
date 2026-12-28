@@ -40,7 +40,9 @@ under `tests/`.
 | `src/mapper/mapper_factory` | Picks the right mapper for a cartridge |
 | `src/console/console` | The whole NES: loads a game, connects the parts and runs them |
 | `src/console/interrupt_lines` | The NMI and IRQ wires into the CPU |
-| `src/console/oam_dma` | Copies sprite data while the CPU is paused |
+| `src/io/io_registers` | The registers at `$4000-$4017`: sound chip, controllers, DMA |
+| `src/io/controller` | A controller, which reports its 8 buttons one at a time |
+| `src/io/oam_dma` | Copies sprite data while the CPU is paused |
 | `src/cpu/registers` | The CPU's registers and flags |
 | `src/cpu/alu` | Arithmetic and shifts |
 | `src/cpu/addressing` | Finds the address an instruction works on |
@@ -51,4 +53,5 @@ under `tests/`.
 The CPU runs one whole instruction at a time and reports how many cycles it
 took. It does not copy every bus access a real chip makes along the way.
 Programs in `.nes` files can run if they use mapper 0, 2 or 3, but games are not
-playable yet: graphics, sound and controllers are not implemented.
+playable yet: graphics and sound are not implemented, and nothing connects a
+keyboard to the controllers.

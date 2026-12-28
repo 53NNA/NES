@@ -1,0 +1,31 @@
+load("@rules_cc//cc:defs.bzl", "cc_library")
+load("//:copts.bzl", "NES_COPTS")
+
+package(default_visibility = ["//visibility:public"])
+
+cc_library(
+    name = "controller",
+    srcs = ["controller.cpp"],
+    hdrs = ["controller.h"],
+    copts = NES_COPTS,
+)
+
+cc_library(
+    name = "oam_dma",
+    srcs = ["oam_dma.cpp"],
+    hdrs = ["oam_dma.h"],
+    copts = NES_COPTS,
+    deps = ["//src/memory:bus"],
+)
+
+cc_library(
+    name = "io_registers",
+    srcs = ["io_registers.cpp"],
+    hdrs = ["io_registers.h"],
+    copts = NES_COPTS,
+    deps = [
+        ":controller",
+        ":oam_dma",
+        "//src/memory:bus",
+    ],
+)

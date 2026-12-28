@@ -6,20 +6,8 @@ cc_library(
     testonly = True,
     hdrs = ["fake_ppu.h"],
     copts = NES_COPTS,
+    visibility = ["//tests:__subpackages__"],
     deps = ["//src/memory:bus"],
-)
-
-cc_test(
-    name = "oam_dma_test",
-    size = "small",
-    srcs = ["oam_dma_test.cpp"],
-    copts = NES_COPTS,
-    deps = [
-        ":fake_ppu",
-        "//src/console:oam_dma",
-        "//src/memory:nes_bus",
-        "@googletest//:gtest_main",
-    ],
 )
 
 cc_test(
