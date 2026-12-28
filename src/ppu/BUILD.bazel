@@ -1,0 +1,12 @@
+load("@rules_cc//cc:defs.bzl", "cc_library")
+load("//:copts.bzl", "NES_COPTS")
+
+package(default_visibility = ["//visibility:public"])
+
+cc_library(
+    name = "mock_ppu",
+    srcs = ["mock_ppu.cpp"],
+    hdrs = ["mock_ppu.h"],
+    copts = NES_COPTS,
+    deps = ["//src/memory:bus"],
+)

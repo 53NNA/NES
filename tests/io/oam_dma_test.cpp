@@ -2,8 +2,10 @@
 
 #include <gtest/gtest.h>
 
+#include <array>
+
 #include "src/memory/nes_bus.h"
-#include "tests/console/fake_ppu.h"
+#include "src/ppu/mock_ppu.h"
 
 TEST(OamDma, WaitsForARequest) {
     OamDma dma;
@@ -14,11 +16,11 @@ TEST(OamDma, WaitsForARequest) {
 
 TEST(OamDma, CopiesTheWholePageInOrder) {
     NesBus bus;
-    FakePpu ppu;
+    MockPpu ppu;
     bus.connectPpu(&ppu);
-    std::vector<uint8_t> sprites;
+    std::array<uint8_t, 256> sprites;
     for (int i = 0; i < 256; i++) {
-        sprites.push_back(255 - i);
+        sprites[i] = 255 - i;
         bus.write(0x0300 + i, 255 - i);
     }
     // The bytes on either side must not be copied.
@@ -29,7 +31,7 @@ TEST(OamDma, CopiesTheWholePageInOrder) {
     dma.request(0x03);
     dma.run(bus, 0);
 
-    EXPECT_EQ(ppu.spriteData, sprites);
+    EXPECT_EQ(ppu.spriteMemory(), sprites);
     EXPECT_FALSE(dma.pending());
 }
 

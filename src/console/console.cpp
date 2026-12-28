@@ -13,6 +13,7 @@ Console::Console(Cartridge cartridge)
       cpu_(bus_) {
     bus_.connectCartridge(mapper_.get());
     bus_.connectIoRegisters(&ioRegisters_);
+    bus_.connectPpu(&ppu_);
     reset();
 }
 
@@ -59,5 +60,7 @@ Controller& Console::controller2() { return controller2_; }
 Cpu& Console::cpu() { return cpu_; }
 
 NesBus& Console::bus() { return bus_; }
+
+MockPpu& Console::ppu() { return ppu_; }
 
 InterruptLines& Console::interrupts() { return interrupts_; }

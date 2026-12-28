@@ -1,0 +1,13 @@
+load("@rules_cc//cc:defs.bzl", "cc_test")
+load("//:copts.bzl", "NES_COPTS")
+
+cc_test(
+    name = "mock_ppu_test",
+    size = "small",
+    srcs = ["mock_ppu_test.cpp"],
+    copts = NES_COPTS,
+    deps = [
+        "//src/ppu:mock_ppu",
+        "@googletest//:gtest_main",
+    ],
+)

@@ -1,14 +1,5 @@
-load("@rules_cc//cc:defs.bzl", "cc_library", "cc_test")
+load("@rules_cc//cc:defs.bzl", "cc_test")
 load("//:copts.bzl", "NES_COPTS")
-
-cc_library(
-    name = "fake_ppu",
-    testonly = True,
-    hdrs = ["fake_ppu.h"],
-    copts = NES_COPTS,
-    visibility = ["//tests:__subpackages__"],
-    deps = ["//src/memory:bus"],
-)
 
 cc_test(
     name = "interrupt_lines_test",
@@ -27,7 +18,6 @@ cc_test(
     srcs = ["console_test.cpp"],
     copts = NES_COPTS,
     deps = [
-        ":fake_ppu",
         "//src/console",
         "//tests/cartridge:expect_error",
         "@googletest//:gtest_main",
