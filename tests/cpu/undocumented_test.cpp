@@ -104,16 +104,19 @@ TEST_F(CpuTest, LasLoadsAXAndStackPointer) {
     EXPECT_EQ(cpu.reg.sp, 0x30);
 }
 
-TEST_F(CpuTest, UnreliableLoadsUseEeAsTheUnpredictableBits) {
+TEST_F(CpuTest, XaaUsesEeAsTheUnpredictableBits) {
     cpu.reg.a = 0x00;
     cpu.reg.x = 0xF0;
     run({0x8B, 0xFF});  // XAA
     EXPECT_EQ(cpu.reg.a, 0xE0);
+}
 
-    cpu.reg.a = 0x01;
-    run({0xAB, 0xFF});  // LXA
-    EXPECT_EQ(cpu.reg.a, 0xEF);
-    EXPECT_EQ(cpu.reg.x, 0xEF);
+TEST_F(CpuTest, LxaLoadsAAndX) {
+    cpu.reg.a = 0x00;
+    run({0xAB, 0xFF});
+    EXPECT_EQ(cpu.reg.a, 0xFF);
+    EXPECT_EQ(cpu.reg.x, 0xFF);
+    expectFlags(false, false, false, true);
 }
 
 TEST_F(CpuTest, HighByteLeaksIntoUnreliableStores) {

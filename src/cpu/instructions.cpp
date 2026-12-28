@@ -298,12 +298,14 @@ int Cpu::execute(const Opcode& opcode, Operand operand) {
 
         // ----- Undocumented: unreliable on real chips -----
         // The results depend on the individual chip and even its temperature.
-        // Emulators agree on $EE as a typical value for the unpredictable bits.
+        // Emulators agree on $EE as a typical value for XAA's unpredictable bits.
         case Instruction::XAA:
             loadA((reg.a | 0xEE) & reg.x & bus_.read(address));
             break;
         case Instruction::LXA:
-            loadA((reg.a | 0xEE) & bus_.read(address));
+            // Other 6502 chips mix in some bits of A here. The NES has been seen
+            // not to, and the test ROM instr_test-v5 expects that.
+            loadA(bus_.read(address));
             reg.x = reg.a;
             break;
         case Instruction::SHA:

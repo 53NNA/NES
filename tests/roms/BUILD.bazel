@@ -1,0 +1,43 @@
+load("@rules_cc//cc:defs.bzl", "cc_library", "cc_test")
+load("//:copts.bzl", "NES_COPTS")
+
+cc_library(
+    name = "test_rom_path",
+    testonly = True,
+    hdrs = ["test_rom_path.h"],
+    copts = NES_COPTS,
+)
+
+cc_test(
+    name = "nestest_test",
+    size = "small",
+    srcs = ["nestest_test.cpp"],
+    copts = NES_COPTS,
+    data = [
+        "@test_roms",
+        "@test_roms//:folder.txt",
+    ],
+    env = {"TEST_ROM_FOLDER_FILE": "$(rootpath @test_roms//:folder.txt)"},
+    deps = [
+        ":test_rom_path",
+        "//src/console",
+        "@googletest//:gtest_main",
+    ],
+)
+
+cc_test(
+    name = "self_checking_roms_test",
+    size = "small",
+    srcs = ["self_checking_roms_test.cpp"],
+    copts = NES_COPTS,
+    data = [
+        "@test_roms",
+        "@test_roms//:folder.txt",
+    ],
+    env = {"TEST_ROM_FOLDER_FILE": "$(rootpath @test_roms//:folder.txt)"},
+    deps = [
+        ":test_rom_path",
+        "//src/console",
+        "@googletest//:gtest_main",
+    ],
+)
