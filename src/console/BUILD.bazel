@@ -4,14 +4,6 @@ load("//:copts.bzl", "NES_COPTS")
 package(default_visibility = ["//visibility:public"])
 
 cc_library(
-    name = "oam_dma",
-    srcs = ["oam_dma.cpp"],
-    hdrs = ["oam_dma.h"],
-    copts = NES_COPTS,
-    deps = ["//src/memory:bus"],
-)
-
-cc_library(
     name = "interrupt_lines",
     srcs = ["interrupt_lines.cpp"],
     hdrs = ["interrupt_lines.h"],
@@ -25,10 +17,12 @@ cc_library(
     copts = NES_COPTS,
     deps = [
         ":interrupt_lines",
-        ":oam_dma",
         "//src/cartridge",
         "//src/cartridge:ines_loader",
         "//src/cpu",
+        "//src/io:controller",
+        "//src/io:io_registers",
+        "//src/io:oam_dma",
         "//src/mapper",
         "//src/mapper:mapper_factory",
         "//src/memory:nes_bus",

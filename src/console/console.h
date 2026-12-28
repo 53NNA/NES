@@ -6,8 +6,10 @@
 
 #include "src/cartridge/cartridge.h"
 #include "src/console/interrupt_lines.h"
-#include "src/console/oam_dma.h"
 #include "src/cpu/cpu.h"
+#include "src/io/controller.h"
+#include "src/io/io_registers.h"
+#include "src/io/oam_dma.h"
 #include "src/mapper/mapper.h"
 #include "src/memory/nes_bus.h"
 
@@ -37,6 +39,10 @@ class Console {
     // All CPU cycles since the console was switched on.
     uint64_t cpuCycles() const;
 
+    // Press and release buttons here.
+    Controller& controller1();
+    Controller& controller2();
+
     // Direct access to the parts, for tests and debugging tools. Reading from
     // the bus can have side effects, just as it does for the CPU.
     Cpu& cpu();
@@ -53,6 +59,9 @@ class Console {
     std::unique_ptr<Mapper> mapper_;
     NesBus bus_;
     OamDma oamDma_;
+    Controller controller1_;
+    Controller controller2_;
+    IoRegisters ioRegisters_;
     InterruptLines interrupts_;
     Cpu cpu_;
     uint64_t cpuCycles_ = 0;

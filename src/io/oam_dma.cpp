@@ -1,4 +1,4 @@
-#include "src/console/oam_dma.h"
+#include "src/io/oam_dma.h"
 
 namespace {
 
@@ -9,10 +9,8 @@ constexpr int kBytes = 256;
 
 }  // namespace
 
-uint8_t OamDma::read(uint16_t /*address*/) { return 0; }
-
-void OamDma::write(uint16_t /*address*/, uint8_t value) {
-    page_ = value;
+void OamDma::request(uint8_t page) {
+    page_ = page;
     pending_ = true;
 }
 

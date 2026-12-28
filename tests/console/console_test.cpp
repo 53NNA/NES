@@ -210,6 +210,37 @@ TEST(Console, DmaStartsAfterTheInstructionThatAskedForIt) {
     EXPECT_EQ(console.step(), 5 + 513);
 }
 
+TEST(Console, ProgramReadsBothControllers) {
+    // The usual way NES games read a controller. Each button ends up as one bit,
+    // with A in the highest one.
+    Console console(makeCartridge({
+        0xA9, 0x01,        //       LDA #1
+        0x8D, 0x16, 0x40,  //       STA $4016  strobe on
+        0xA9, 0x00,        //       LDA #0
+        0x8D, 0x16, 0x40,  //       STA $4016  strobe off
+        0xA2, 0x08,        //       LDX #8
+        0xAD, 0x16, 0x40,  // loop: LDA $4016  controller 1
+        0x4A,              //       LSR A      button into carry
+        0x26, 0x10,        //       ROL $10    carry into $10
+        0xAD, 0x17, 0x40,  //       LDA $4017  controller 2
+        0x4A,              //       LSR A
+        0x26, 0x11,        //       ROL $11
+        0xCA,              //       DEX
+        0xD0, 0xF1,        //       BNE loop
+    }));
+    console.controller1().setButton(Button::A, true);
+    console.controller1().setButton(Button::Right, true);
+    console.controller2().setButton(Button::Start, true);
+
+    // 5 instructions to set up, then 8 loops of 8.
+    for (int i = 0; i < 5 + 8 * 8; i++) {
+        console.step();
+    }
+    EXPECT_EQ(console.cpu().reg.x, 0);
+    EXPECT_EQ(console.bus().read(0x0010), 0b10000001);
+    EXPECT_EQ(console.bus().read(0x0011), 0b00010000);
+}
+
 TEST(Console, AJammedCpuStaysJammedUntilReset) {
     Console console(makeCartridge({0x02}));  // JAM
     console.step();

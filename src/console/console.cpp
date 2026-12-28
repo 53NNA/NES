@@ -7,9 +7,12 @@
 
 Console::Console(const std::string& romPath) : Console(loadInesFile(romPath)) {}
 
-Console::Console(Cartridge cartridge) : mapper_(createMapper(std::move(cartridge))), cpu_(bus_) {
+Console::Console(Cartridge cartridge)
+    : mapper_(createMapper(std::move(cartridge))),
+      ioRegisters_(controller1_, controller2_, oamDma_),
+      cpu_(bus_) {
     bus_.connectCartridge(mapper_.get());
-    bus_.connectOamDma(&oamDma_);
+    bus_.connectIoRegisters(&ioRegisters_);
     reset();
 }
 
@@ -48,6 +51,10 @@ void Console::advance(int cycles) {
 }
 
 uint64_t Console::cpuCycles() const { return cpuCycles_; }
+
+Controller& Console::controller1() { return controller1_; }
+
+Controller& Console::controller2() { return controller2_; }
 
 Cpu& Console::cpu() { return cpu_; }
 

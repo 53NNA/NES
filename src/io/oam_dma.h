@@ -12,11 +12,10 @@
 //
 // A program starts it by writing a page number to $4014. Writing $02 copies
 // $0200-$02FF. The CPU is paused until the copy is done.
-class OamDma : public Bus {
+class OamDma {
   public:
-    // The register at $4014. Writing requests a copy. It cannot be read.
-    uint8_t read(uint16_t address) override;
-    void write(uint16_t address, uint8_t value) override;
+    // Asks for a copy of the 256 bytes that start at page * $100.
+    void request(uint8_t page);
 
     // True if a copy was requested and has not run yet.
     bool pending() const;

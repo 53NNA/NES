@@ -1,0 +1,38 @@
+load("@rules_cc//cc:defs.bzl", "cc_test")
+load("//:copts.bzl", "NES_COPTS")
+
+cc_test(
+    name = "controller_test",
+    size = "small",
+    srcs = ["controller_test.cpp"],
+    copts = NES_COPTS,
+    deps = [
+        "//src/io:controller",
+        "@googletest//:gtest_main",
+    ],
+)
+
+cc_test(
+    name = "oam_dma_test",
+    size = "small",
+    srcs = ["oam_dma_test.cpp"],
+    copts = NES_COPTS,
+    deps = [
+        "//tests/console:fake_ppu",
+        "//src/io:oam_dma",
+        "//src/memory:nes_bus",
+        "@googletest//:gtest_main",
+    ],
+)
+
+cc_test(
+    name = "io_registers_test",
+    size = "small",
+    srcs = ["io_registers_test.cpp"],
+    copts = NES_COPTS,
+    deps = [
+        "//src/io:io_registers",
+        "//src/memory:bus",
+        "@googletest//:gtest_main",
+    ],
+)
