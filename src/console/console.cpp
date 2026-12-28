@@ -1,20 +1,54 @@
 #include "src/console/console.h"
 
+#include <exception>
+#include <iostream>
 #include <utility>
 
 #include "src/cartridge/ines_loader.h"
 #include "src/mapper/mapper_factory.h"
+#include "src/save/save_file.h"
 
-Console::Console(const std::string& romPath) : Console(loadInesFile(romPath)) {}
+namespace {
 
-Console::Console(Cartridge cartridge)
-    : mapper_(createMapper(std::move(cartridge))),
+Cartridge restoreSave(Cartridge cartridge, const std::string& savePath) {
+    if (!savePath.empty()) {
+        readSaveFile(savePath, cartridge.prgRam);
+    }
+    return cartridge;
+}
+
+}  // namespace
+
+Console::Console(const std::string& romPath, const std::string& saveFolder)
+    : Console(loadInesFile(romPath), savePathFor(romPath, saveFolder)) {}
+
+Console::Console(Cartridge cartridge, const std::string& savePath)
+    : savePath_(cartridge.hasBattery ? savePath : ""),
+      mapper_(createMapper(restoreSave(std::move(cartridge), savePath_))),
+      lastSavedRam_(mapper_->prgRam()),
       ioRegisters_(controller1_, controller2_, oamDma_),
       cpu_(bus_) {
     bus_.connectCartridge(mapper_.get());
     bus_.connectIoRegisters(&ioRegisters_);
     bus_.connectPpu(&ppu_);
     reset();
+}
+
+Console::~Console() {
+    // A destructor must not throw, so all we can do is report the problem.
+    try {
+        saveGame();
+    } catch (const std::exception& error) {
+        std::cerr << "Your progress was not saved: " << error.what() << std::endl;
+    }
+}
+
+void Console::saveGame() {
+    if (savePath_.empty() || mapper_->prgRam() == lastSavedRam_) {
+        return;
+    }
+    writeSaveFile(savePath_, mapper_->prgRam());
+    lastSavedRam_ = mapper_->prgRam();
 }
 
 void Console::reset() {

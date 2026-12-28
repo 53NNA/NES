@@ -1,5 +1,10 @@
 common --enable_bzlmod
 
+# On a Mac, target 10.15 or newer. Older versions have no std::filesystem.
+common --enable_platform_specific_config
+build:macos --macos_minimum_os=10.15
+build:macos --host_macos_minimum_os=10.15
+
 build --cxxopt=-std=c++17
 build --host_cxxopt=-std=c++17
 

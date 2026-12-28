@@ -76,6 +76,15 @@ TEST(Mapper, PrgRamStartsWithTheCartridgesContents) {
     EXPECT_EQ(mapper.read(0x7000), 0x42);
 }
 
+TEST(Mapper, PrgRamCanBeTakenOutForSaving) {
+    TestMapper mapper(makeCartridge(1, 1));
+    mapper.write(0x6000, 0x11);
+    mapper.write(0x7FFF, 0x22);
+    ASSERT_EQ(mapper.prgRam().size(), 8192u);
+    EXPECT_EQ(mapper.prgRam().front(), 0x11);
+    EXPECT_EQ(mapper.prgRam().back(), 0x22);
+}
+
 TEST(Mapper, OffsetsPastTheEndWrapAround) {
     Cartridge cartridge = makeCartridge(2, 2);
     TestMapper mapper(cartridge);

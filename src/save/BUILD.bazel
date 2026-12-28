@@ -1,0 +1,11 @@
+load("@rules_cc//cc:defs.bzl", "cc_library")
+load("//:copts.bzl", "NES_COPTS")
+
+package(default_visibility = ["//visibility:public"])
+
+cc_library(
+    name = "save_file",
+    srcs = ["save_file.cpp"],
+    hdrs = ["save_file.h"],
+    copts = NES_COPTS,
+)
