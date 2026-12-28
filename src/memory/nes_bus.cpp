@@ -8,6 +8,9 @@ constexpr uint16_t kPpuEnd = 0x3FFF;
 constexpr uint16_t kApuAndControllersEnd = 0x4017;
 constexpr uint16_t kTestRegistersEnd = 0x401F;
 
+// One register in the middle of the APU region belongs to other hardware.
+constexpr uint16_t kOamDmaRegister = 0x4014;
+
 // Keeping only the low 11 bits makes the 2 KB of RAM repeat.
 constexpr uint16_t kRamMask = 0x07FF;
 
@@ -27,6 +30,8 @@ void NesBus::connectPpu(Bus* ppu) { ppu_ = ppu; }
 void NesBus::connectApuAndControllers(Bus* apuAndControllers) {
     apuAndControllers_ = apuAndControllers;
 }
+
+void NesBus::connectOamDma(Bus* oamDma) { oamDma_ = oamDma; }
 
 void NesBus::connectCartridge(Bus* cartridge) { cartridge_ = cartridge; }
 
@@ -62,6 +67,8 @@ Bus* NesBus::deviceAt(uint16_t address) const {
         return nullptr;  // The RAM is not a separate device.
     } else if (address <= kPpuEnd) {
         return ppu_;
+    } else if (address == kOamDmaRegister) {
+        return oamDma_;
     } else if (address <= kApuAndControllersEnd) {
         return apuAndControllers_;
     } else if (address <= kTestRegistersEnd) {

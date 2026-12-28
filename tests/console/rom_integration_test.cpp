@@ -1,5 +1,5 @@
-// Everything built so far working together: a .nes file is parsed, given a
-// mapper, plugged into the bus, and run by the CPU.
+// Everything built so far working together: a .nes file goes in, and the console
+// runs the program inside it.
 
 #include <gtest/gtest.h>
 
@@ -7,11 +7,9 @@
 #include <vector>
 
 #include "src/cartridge/ines_loader.h"
-#include "src/cpu/cpu.h"
-#include "src/mapper/mapper_factory.h"
-#include "src/memory/nes_bus.h"
+#include "src/console/console.h"
 
-TEST(MapperIntegration, CpuSwitchesBanksOnAUxromCartridge) {
+TEST(RomIntegration, ProgramSwitchesBanksOnAUxromCartridge) {
     constexpr size_t kBankSize = 16384;
 
     // Header: 4 PRG banks, no CHR ROM (so CHR RAM), mapper 2.
@@ -45,21 +43,17 @@ TEST(MapperIntegration, CpuSwitchesBanksOnAUxromCartridge) {
     prg[lastBank + 0x3FFD] = 0xC0;
     file.insert(file.end(), prg.begin(), prg.end());
 
-    std::unique_ptr<Mapper> mapper = createMapper(parseInes(file));
-    NesBus bus;
-    bus.connectCartridge(mapper.get());
-    Cpu cpu(bus);
-    cpu.reset();
-    EXPECT_EQ(cpu.reg.pc, 0xC001);
+    Console console(parseInes(file));
+    EXPECT_EQ(console.cpu().reg.pc, 0xC001);
 
     // One LDX, then 4 loops of 7 instructions.
     for (int i = 0; i < 1 + 4 * 7; i++) {
-        cpu.step();
+        console.step();
     }
 
-    EXPECT_EQ(cpu.reg.pc, 0xC001 + program.size());
-    EXPECT_EQ(bus.read(0x0010), 0xB0);
-    EXPECT_EQ(bus.read(0x0011), 0xB1);
-    EXPECT_EQ(bus.read(0x0012), 0xB2);
-    EXPECT_EQ(bus.read(0x0013), 0xB3);
+    EXPECT_EQ(console.cpu().reg.pc, 0xC001 + program.size());
+    EXPECT_EQ(console.bus().read(0x0010), 0xB0);
+    EXPECT_EQ(console.bus().read(0x0011), 0xB1);
+    EXPECT_EQ(console.bus().read(0x0012), 0xB2);
+    EXPECT_EQ(console.bus().read(0x0013), 0xB3);
 }

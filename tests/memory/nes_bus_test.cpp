@@ -37,6 +37,7 @@ class NesBusTest : public ::testing::Test {
     void SetUp() override {
         bus.connectPpu(&ppu);
         bus.connectApuAndControllers(&apuAndControllers);
+        bus.connectOamDma(&oamDma);
         bus.connectCartridge(&cartridge);
     }
 
@@ -61,12 +62,13 @@ class NesBusTest : public ::testing::Test {
     }
 
     int totalAccesses() const {
-        return ppu.accesses + apuAndControllers.accesses + cartridge.accesses;
+        return ppu.accesses + apuAndControllers.accesses + oamDma.accesses + cartridge.accesses;
     }
 
     FakeDevice ppu{0x11};
     FakeDevice apuAndControllers{0x22};
     FakeDevice cartridge{0x33};
+    FakeDevice oamDma{0x44};
     NesBus bus;
 };
 
@@ -155,7 +157,11 @@ TEST_F(NesBusTest, EveryPpuAddressMapsToTheRightRegister) {
 
 TEST_F(NesBusTest, EveryApuAndControllerAddressIsPassedOnUnchanged) {
     for (int address = 0x4000; address <= 0x4017; address++) {
-        expectReaches(address, apuAndControllers, 0x22, address);
+        if (address == 0x4014) {
+            expectReaches(address, oamDma, 0x44, address);
+        } else {
+            expectReaches(address, apuAndControllers, 0x22, address);
+        }
         ASSERT_FALSE(HasFailure());
     }
     for (int address = 0x4018; address <= 0x401F; address++) {
