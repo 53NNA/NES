@@ -30,6 +30,19 @@ cc_library(
     deps = ["//src/console"],
 )
 
+cc_library(
+    name = "screen_report",
+    testonly = True,
+    hdrs = ["screen_report.h"],
+    copts = NES_COPTS,
+    deps = [
+        ":screen_text",
+        ":test_rom_path",
+        "//src/console",
+        "@googletest//:gtest",
+    ],
+)
+
 cc_test(
     name = "nestest_test",
     size = "small",
@@ -90,9 +103,7 @@ cc_test(
     ],
     env = {"TEST_ROM_FOLDER_FILE": "$(rootpath @test_roms//:folder.txt)"},
     deps = [
-        ":screen_text",
-        ":test_rom_path",
-        "//src/console",
+        ":screen_report",
         "@googletest//:gtest_main",
     ],
 )
@@ -109,6 +120,58 @@ cc_test(
     env = {"TEST_ROM_FOLDER_FILE": "$(rootpath @test_roms//:folder.txt)"},
     deps = [
         ":rom_report",
+        "@googletest//:gtest_main",
+    ],
+)
+
+cc_test(
+    name = "apu_roms_test",
+    size = "small",
+    srcs = ["apu_roms_test.cpp"],
+    copts = NES_COPTS,
+    data = [
+        "@test_roms",
+        "@test_roms//:folder.txt",
+    ],
+    env = {"TEST_ROM_FOLDER_FILE": "$(rootpath @test_roms//:folder.txt)"},
+    shard_count = 4,  # run its tests in parallel
+    deps = [
+        ":rom_report",
+        ":screen_report",
+        "@googletest//:gtest_main",
+    ],
+)
+
+cc_test(
+    name = "instruction_timing_test",
+    size = "small",
+    srcs = ["instruction_timing_test.cpp"],
+    copts = NES_COPTS,
+    data = [
+        "@test_roms",
+        "@test_roms//:folder.txt",
+    ],
+    env = {"TEST_ROM_FOLDER_FILE": "$(rootpath @test_roms//:folder.txt)"},
+    deps = [
+        ":rom_report",
+        "@googletest//:gtest_main",
+    ],
+)
+
+cc_test(
+    name = "mixer_roms_test",
+    size = "small",
+    srcs = ["mixer_roms_test.cpp"],
+    copts = NES_COPTS,
+    data = [
+        "@test_roms",
+        "@test_roms//:folder.txt",
+    ],
+    env = {"TEST_ROM_FOLDER_FILE": "$(rootpath @test_roms//:folder.txt)"},
+    shard_count = 4,  # run its tests in parallel
+    deps = [
+        ":test_rom_path",
+        "//src/console",
         "@googletest//:gtest_main",
     ],
 )
