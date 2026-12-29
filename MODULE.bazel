@@ -1,6 +1,7 @@
 module(name = "nes")
 
 bazel_dep(name = "rules_cc", version = "0.2.31")
+bazel_dep(name = "sdl2", version = "2.32.0.bcr.beta.7")
 bazel_dep(name = "googletest", version = "1.18.0.bcr.1")
 
 # Public NES test programs, used only by the tests in tests/roms.

@@ -11,20 +11,34 @@ brew install bazelisk      # provides the `bazel` command
 scripts/setup.sh           # turns on formatting at commit time (once per clone)
 ```
 
-## Games and saves
+## Playing a game
 
+Put your `.nes` files in `roms/`, then:
+
+```sh
+bazel run -c opt //src/app:nes -- roms/game.nes
 ```
-roms/     put your .nes files here
-saves/    save files appear here: roms/zelda.nes saves to saves/zelda.sav
-```
 
-Git ignores what is inside both folders. Only games whose cartridge had a
-battery get a save file. Two games with the same file name would share one, so
-give them different names. To start a game from the beginning, delete its `.sav`
-file.
+| Key | Button |
+|---|---|
+| Arrow keys | Up, Down, Left, Right |
+| X | A |
+| Z | B |
+| Enter | Start |
+| Right Shift | Select |
+| R | Reset the console |
+| Escape | Quit |
 
-Create a console with `Console console("roms/zelda.nes", "saves");`. It loads the
-save by itself, and saves when it is destroyed or when you call `saveGame()`.
+The first build takes a minute or so because it includes SDL 2, the library that
+opens the window. You don't need to install it.
+
+Games that use mapper 0, 2 or 3 can run. If a game needs another one, the
+emulator says so. There is no sound yet.
+
+If the cartridge had a battery, the game is saved every few seconds and when you
+quit: `roms/game.nes` saves to `saves/game.sav`. Two games with the same file
+name would share a save, so give them different names. To start from the
+beginning, delete the `.sav` file. Git ignores what is inside both folders.
 
 ## Everyday commands
 
@@ -84,6 +98,10 @@ under `tests/`.
 | `src/console/console` | The whole NES: loads a game, connects the parts and runs them |
 | `src/console/clock`, `clocked_bus` | Keep the PPU in step with the CPU |
 | `src/console/interrupt_lines` | The NMI and IRQ wires into the CPU |
+| `src/app/main`, `app` | The program you run: connects the console, the window and the keyboard |
+| `src/app/window` | Shows the picture with SDL 2 |
+| `src/app/keyboard` | Which key is which button |
+| `src/app/frame_timer` | Keeps the game at the speed of a real NES |
 | `src/save/save_file` | Reads and writes save files |
 | `src/ppu/ppu` | The graphics chip (PPU) and its registers at `$2000-$2007` |
 | `src/ppu/ppu_memory` | What the PPU sees: tiles, nametables with mirroring, palettes |
@@ -106,6 +124,5 @@ under `tests/`.
 
 The CPU runs one whole instruction at a time and reports how many cycles it
 took. It does not copy every bus access a real chip makes along the way.
-Programs in `.nes` files can run if they use mapper 0, 2 or 3, but games are not
-playable yet: graphics and sound are not implemented, and nothing connects a
-keyboard to the controllers.
+Still, the PPU moves on with every byte that the CPU reads or writes, so games
+see its status at the right moment.
