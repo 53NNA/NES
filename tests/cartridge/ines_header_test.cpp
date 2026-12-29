@@ -103,12 +103,65 @@ TEST_F(InesHeaderTest, RejectsAnyWrongMagicByte) {
 }
 
 TEST_F(InesHeaderTest, RejectsUnsupportedFormats) {
-    bytes[7] = 0x08;
-    expectParseError("NES 2.0");
     bytes[7] = 0x01;
     expectParseError("arcade");
     bytes[7] = 0x02;
     expectParseError("arcade");
+}
+
+// The header of a real game in the NES 2.0 format: no RAM, 8 KB of CHR ROM.
+TEST_F(InesHeaderTest, ReadsNes20) {
+    bytes = {'N', 'E', 'S', 0x1A, 2, 1, 0x01, 0x08, 0, 0, 0, 0, 2, 0, 0, 1};
+    InesHeader header = parse();
+    EXPECT_EQ(header.prgRomSize, 32768u);
+    EXPECT_EQ(header.chrRomSize, 8192u);
+    EXPECT_EQ(header.prgRamSize, 8192u);
+    EXPECT_EQ(header.mapperId, 0);
+    EXPECT_EQ(header.mirroring, Mirroring::Vertical);
+}
+
+TEST_F(InesHeaderTest, Nes20HasLargerMapperNumbers) {
+    for (int mapper = 0; mapper < 4096; mapper++) {
+        bytes[6] = (mapper & 0x0F) << 4;
+        bytes[7] = (mapper & 0xF0) | 0x08;
+        bytes[8] = 0x50 | mapper >> 8;  // The variant does not matter.
+        ASSERT_EQ(parse().mapperId, mapper);
+    }
+}
+
+TEST_F(InesHeaderTest, Nes20HasLargerRomSizes) {
+    bytes[7] = 0x08;
+    bytes[9] = 0x21;
+    EXPECT_EQ(parse().prgRomSize, (0x100u + 2) * 16384);
+    EXPECT_EQ(parse().chrRomSize, (0x200u + 1) * 8192);
+    for (int unusual : {0x0F, 0xF0}) {
+        bytes[9] = unusual;
+        expectParseError("unusual ROM size");
+    }
+}
+
+TEST_F(InesHeaderTest, Nes20RamSizes) {
+    bytes[7] = 0x08;
+    bytes[10] = 0x70;  // 8 KB with a battery
+    EXPECT_EQ(parse().prgRamSize, 8192u);
+    bytes[10] = 0x77;  // and 8 KB without
+    EXPECT_EQ(parse().prgRamSize, 16384u);
+    bytes[10] = 0x09;  // 32 KB
+    EXPECT_EQ(parse().prgRamSize, 32768u);
+    bytes[10] = 0x05;  // 2 KB: smaller than the least we use
+    EXPECT_EQ(parse().prgRamSize, 8192u);
+
+    bytes[11] = 0x07;  // 8 KB of CHR RAM
+    parse();
+    bytes[11] = 0x08;
+    expectParseError("CHR RAM");
+}
+
+TEST_F(InesHeaderTest, Nes20ArcadeGamesAreRejected) {
+    for (int type : {1, 2, 3}) {
+        bytes[7] = 0x08 | type;
+        expectParseError("arcade");
+    }
 }
 
 TEST_F(InesHeaderTest, RejectsMissingPrgRom) {
