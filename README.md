@@ -48,9 +48,22 @@ are not stored in this repo.
 - `instr_test-v5` tries every kind of instruction with many different inputs.
 - `instr_misc` and `cpu_reset` check addresses that wrap around and the reset
   button.
+- `blargg_ppu_tests`, `ppu_vbl_nmi`, `sprite_hit_tests`, `sprite_overflow_tests`,
+  `oam_read`, `oam_stress` and `ppu_open_bus` check the graphics chip.
 
-Some other CPU test ROMs need a real graphics or sound chip, or every bus access
-to be exact, so we cannot use them yet.
+These do not pass yet, so the tests leave them out:
+
+| ROM | Why |
+|---|---|
+| `sprite_overflow_tests` 3 and 4 | They check the exact moment of sprite overflow, and a bug in the real chip |
+| `ppu_read_buffer` | Needs the extra bus reads that some instructions make |
+| `power_up_palette` | Expects the colors that were in one particular NES when it was switched on |
+| `instr_misc` 03 and 04 | Need the extra bus accesses that some instructions make |
+| `instr_timing` | Needs the sound chip |
+
+The tests in `tests/end_to_end` use the emulator like a player does: they press
+buttons and compare the picture with one that we checked by eye. If a picture
+changes, the test saves it as an image in `bazel-testlogs/tests/end_to_end`.
 
 ## How the code is laid out
 
