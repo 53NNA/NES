@@ -15,16 +15,21 @@ constexpr uint16_t kPalettes = 0x3F00;
 
 // Bits of $2000
 constexpr uint8_t kMoveDown = 0x04;            // $2007 moves by a row instead of a byte
+constexpr uint8_t kSpritePatterns = 0x08;      // the tiles of 8x8 sprites are at $1000
 constexpr uint8_t kBackgroundPatterns = 0x10;  // the background's tiles are at $1000
+constexpr uint8_t kTallSprites = 0x20;
 constexpr uint8_t kNmiEnabled = 0x80;
 
 // Bits of $2001
 constexpr uint8_t kGrayscale = 0x01;
 constexpr uint8_t kShowBackgroundAtLeft = 0x02;  // also in the first 8 columns
+constexpr uint8_t kShowSpritesAtLeft = 0x04;
 constexpr uint8_t kShowBackground = 0x08;
 constexpr uint8_t kShowSprites = 0x10;
 
 // Bits of $2002
+constexpr uint8_t kSpriteOverflow = 0x20;
+constexpr uint8_t kSpriteZeroHit = 0x40;
 constexpr uint8_t kInVerticalBlank = 0x80;
 
 // Vertical blank starts and ends at dot 1 of these lines.
@@ -51,12 +56,17 @@ void Ppu::tick() {
     if (timing_.isPictureLine() && timing_.dot() >= 1 && timing_.dot() <= kFrameWidth) {
         drawPixel();
     }
+    if (timing_.dot() == 257) {
+        updateSprites();
+    }
 
     if (timing_.isAt(kVerticalBlankStart, 1)) {
         inVerticalBlank_ = !skipVerticalBlank_;
         skipVerticalBlank_ = false;
     } else if (timing_.isAt(kVerticalBlankEnd, 1)) {
         inVerticalBlank_ = false;
+        spriteZeroHit_ = false;
+        spriteOverflow_ = false;
     } else if (timing_.isAt(0, 0)) {
         openBus_.endFrame();
     } else if (timing_.isAt(kFrameHeight, 0)) {
@@ -91,13 +101,33 @@ void Ppu::updateBackground() {
     }
 }
 
+void Ppu::updateSprites() {
+    sprites_.clear();
+    if (!isDrawing()) {
+        return;
+    }
+    spriteMemory_.setAddress(0);  // The chip leaves it at 0 after using it.
+
+    // The preparation line does not look for sprites, so the first line of the
+    // picture never has any.
+    if (timing_.isPictureLine()) {
+        SpriteSettings settings;
+        settings.tall = (control_ & kTallSprites) != 0;
+        settings.patternTable = (control_ & kSpritePatterns) != 0 ? 0x1000 : 0x0000;
+        int nextLine = timing_.scanline() + 1;
+        if (sprites_.prepareLine(nextLine, spriteMemory_, memory_, settings)) {
+            spriteOverflow_ = true;
+        }
+    }
+}
+
 void Ppu::drawPixel() {
     int x = timing_.dot() - 1;
     int y = timing_.scanline();
 
     uint8_t color = 0;
     if (isDrawingEnabled()) {
-        color = memory_.read(kPalettes + backgroundPixel(x));
+        color = memory_.read(kPalettes + combinePixels(x));
     } else {
         color = colorWhileOff();
     }
@@ -110,6 +140,27 @@ void Ppu::drawPixel() {
 uint8_t Ppu::backgroundPixel(int x) const {
     bool hidden = (mask_ & kShowBackground) == 0 || (x < 8 && (mask_ & kShowBackgroundAtLeft) == 0);
     return hidden ? 0 : background_.pixel(scroll_.fineX());
+}
+
+SpritePixel Ppu::spritePixel(int x) const {
+    bool hidden = (mask_ & kShowSprites) == 0 || (x < 8 && (mask_ & kShowSpritesAtLeft) == 0);
+    return hidden ? SpritePixel{} : sprites_.pixel(x);
+}
+
+uint8_t Ppu::combinePixels(int x) {
+    uint8_t background = backgroundPixel(x);
+    SpritePixel sprite = spritePixel(x);
+
+    // Sprite zero hit: a pixel of the first sprite is on top of a pixel of the
+    // background. Programs wait for it to know how far the picture has been
+    // drawn. It does not matter which of the two is in front. The chip has a
+    // quirk that makes it miss the last column.
+    if (sprite.isSpriteZero && background != 0 && x != kFrameWidth - 1) {
+        spriteZeroHit_ = true;
+    }
+
+    bool showSprite = sprite.color != 0 && (background == 0 || !sprite.behindBackground);
+    return showSprite ? 16 + sprite.color : background;
 }
 
 uint8_t Ppu::colorWhileOff() const {
@@ -176,6 +227,12 @@ uint8_t Ppu::readStatus() {
     uint8_t status = 0;
     if (inVerticalBlank_) {
         status |= kInVerticalBlank;
+    }
+    if (spriteZeroHit_) {
+        status |= kSpriteZeroHit;
+    }
+    if (spriteOverflow_) {
+        status |= kSpriteOverflow;
     }
 
     // Reading clears the flag, so a program sees each vertical blank only once.

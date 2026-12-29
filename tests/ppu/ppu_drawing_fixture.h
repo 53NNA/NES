@@ -27,6 +27,9 @@ class PpuDrawingTest : public ::testing::Test {
             poke(0x3F00 + i, i);
         }
         poke(0x3F00, kBackdrop);
+        for (int i = 0; i < 64; i++) {
+            setSprite(i, 0, 256, 0, 0);  // below the picture
+        }
     }
 
     void poke(uint16_t address, uint8_t value) {
@@ -34,6 +37,15 @@ class PpuDrawingTest : public ::testing::Test {
         ppu.write(0x2006, address >> 8);
         ppu.write(0x2006, address & 0xFF);
         ppu.write(0x2007, value);
+    }
+
+    // `x` and `y` are where its top left pixel appears.
+    void setSprite(int number, int x, int y, int tile, int attributes) {
+        ppu.write(0x2003, number * 4);
+        ppu.write(0x2004, y - 1);
+        ppu.write(0x2004, tile);
+        ppu.write(0x2004, attributes);
+        ppu.write(0x2004, x);
     }
 
     // Fills a tile with one color, 0-3. `tile` 256 and up is the second table.
@@ -58,6 +70,12 @@ class PpuDrawingTest : public ::testing::Test {
         ppu.write(0x2001, mask);
         runPicture();
         runPicture();
+    }
+
+    void runTo(int scanline, int dot) {
+        do {
+            ppu.tick();
+        } while (!ppu.timing().isAt(scanline, dot));
     }
 
     void runPicture() {

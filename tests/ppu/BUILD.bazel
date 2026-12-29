@@ -139,3 +139,25 @@ cc_test(
         "@googletest//:gtest_main",
     ],
 )
+
+cc_test(
+    name = "ppu_sprites_test",
+    size = "small",
+    srcs = ["ppu_sprites_test.cpp"],
+    copts = NES_COPTS,
+    deps = [
+        ":ppu_drawing_fixture",
+        "@googletest//:gtest_main",
+    ],
+)
+
+cc_test(
+    name = "sprite_zero_hit_test",
+    size = "small",
+    srcs = ["sprite_zero_hit_test.cpp"],
+    copts = NES_COPTS,
+    deps = [
+        ":ppu_drawing_fixture",
+        "@googletest//:gtest_main",
+    ],
+)

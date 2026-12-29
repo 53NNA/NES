@@ -11,6 +11,7 @@
 #include "src/ppu/ppu_timing.h"
 #include "src/ppu/scroll_registers.h"
 #include "src/ppu/sprite_memory.h"
+#include "src/ppu/sprites.h"
 
 // The graphics chip (picture processing unit).
 //
@@ -67,8 +68,14 @@ class Ppu : public Bus {
     bool isDrawing() const;
 
     void updateBackground();
+    void updateSprites();
     void drawPixel();
     uint8_t backgroundPixel(int x) const;
+    SpritePixel spritePixel(int x) const;
+
+    // Decides which of the two is in front. The result is 0-15 for a color of the
+    // background, or 16-31 for a color of a sprite.
+    uint8_t combinePixels(int x);
     uint8_t colorWhileOff() const;
 
     PpuMemory memory_;
@@ -77,6 +84,7 @@ class Ppu : public Bus {
     OpenBus openBus_;
     PpuTiming timing_;
     Background background_;
+    Sprites sprites_;
     Frame frame_;
     uint64_t finishedPictures_ = 0;
 
@@ -86,5 +94,7 @@ class Ppu : public Bus {
 
     // The flags in $2002
     bool inVerticalBlank_ = false;
+    bool spriteZeroHit_ = false;
+    bool spriteOverflow_ = false;
     bool skipVerticalBlank_ = false;  // see readStatus()
 };

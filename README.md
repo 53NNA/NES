@@ -75,6 +75,7 @@ under `tests/`.
 | `src/ppu/ppu` | The graphics chip (PPU) and its registers at `$2000-$2007` |
 | `src/ppu/ppu_memory` | What the PPU sees: tiles, nametables with mirroring, palettes |
 | `src/ppu/background` | Fetches the background's tiles and draws their pixels |
+| `src/ppu/sprites` | Picks the sprites for each line and draws their pixels |
 | `src/ppu/frame`, `colors` | A finished picture, and its colors in RGB |
 | `src/ppu/ppu_timing` | Which line and dot of the picture the PPU is at |
 | `src/ppu/scroll_registers` | The position in the background, for scrolling |

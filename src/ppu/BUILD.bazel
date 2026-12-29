@@ -45,6 +45,7 @@ cc_library(
         ":ppu_timing",
         ":scroll_registers",
         ":sprite_memory",
+        ":sprites",
         "//src/mapper",
         "//src/memory:bus",
     ],
@@ -79,5 +80,16 @@ cc_library(
     deps = [
         ":ppu_memory",
         ":scroll_registers",
+    ],
+)
+
+cc_library(
+    name = "sprites",
+    srcs = ["sprites.cpp"],
+    hdrs = ["sprites.h"],
+    copts = NES_COPTS,
+    deps = [
+        ":ppu_memory",
+        ":sprite_memory",
     ],
 )
