@@ -16,6 +16,8 @@ void InterruptLines::setIrq(IrqSource source, bool on) {
     }
 }
 
+bool InterruptLines::nmiPending() const { return nmiPending_; }
+
 bool InterruptLines::takeNmi() {
     bool wasPending = nmiPending_;
     nmiPending_ = false;

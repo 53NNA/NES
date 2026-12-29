@@ -15,13 +15,45 @@ constexpr uint16_t kPalettes = 0x3F00;
 
 // Bits of $2000
 constexpr uint8_t kMoveDown = 0x04;  // $2007 moves by a row instead of a byte
+constexpr uint8_t kNmiEnabled = 0x80;
 
 // Bits of $2001
 constexpr uint8_t kGrayscale = 0x01;
+constexpr uint8_t kShowBackground = 0x08;
+constexpr uint8_t kShowSprites = 0x10;
+
+// Bits of $2002
+constexpr uint8_t kInVerticalBlank = 0x80;
+
+// Vertical blank starts and ends at dot 1 of these lines.
+constexpr int kVerticalBlankStart = 241;
+constexpr int kVerticalBlankEnd = 261;
 
 }  // namespace
 
 Ppu::Ppu(Mapper& mapper) : memory_(mapper) {}
+
+void Ppu::reset() {
+    control_ = 0;
+    mask_ = 0;
+    readBuffer_ = 0;
+    scroll_.resetWriteOrder();
+}
+
+void Ppu::tick() {
+    timing_.advance(isDrawingEnabled());
+
+    if (timing_.isAt(kVerticalBlankStart, 1)) {
+        inVerticalBlank_ = !skipVerticalBlank_;
+        skipVerticalBlank_ = false;
+    } else if (timing_.isAt(kVerticalBlankEnd, 1)) {
+        inVerticalBlank_ = false;
+    } else if (timing_.isAt(0, 0)) {
+        openBus_.endFrame();
+    }
+}
+
+bool Ppu::nmiRequested() const { return inVerticalBlank_ && (control_ & kNmiEnabled) != 0; }
 
 uint8_t Ppu::read(uint16_t address) {
     switch (address) {
@@ -75,8 +107,20 @@ void Ppu::write(uint16_t address, uint8_t value) {
 }
 
 uint8_t Ppu::readStatus() {
+    uint8_t status = 0;
+    if (inVerticalBlank_) {
+        status |= kInVerticalBlank;
+    }
+
+    // Reading clears the flag, so a program sees each vertical blank only once.
+    inVerticalBlank_ = false;
+    // Reading at the very moment before it starts makes the chip miss it.
+    if (timing_.isAt(kVerticalBlankStart, 0)) {
+        skipVerticalBlank_ = true;
+    }
+
     scroll_.resetWriteOrder();
-    return 0;
+    return status;
 }
 
 uint8_t Ppu::readData() {
@@ -102,6 +146,10 @@ uint8_t Ppu::readData() {
 
 void Ppu::moveToNextAddress() { scroll_.addToAddress((control_ & kMoveDown) != 0 ? 32 : 1); }
 
+bool Ppu::isDrawingEnabled() const { return (mask_ & (kShowBackground | kShowSprites)) != 0; }
+
 const PpuMemory& Ppu::memory() const { return memory_; }
 
 const SpriteMemory& Ppu::spriteMemory() const { return spriteMemory_; }
+
+const PpuTiming& Ppu::timing() const { return timing_; }

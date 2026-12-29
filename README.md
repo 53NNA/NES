@@ -69,9 +69,15 @@ under `tests/`.
 | `src/mapper/nrom`, `uxrom`, `cnrom` | The three kinds of mapper we support |
 | `src/mapper/mapper_factory` | Picks the right mapper for a cartridge |
 | `src/console/console` | The whole NES: loads a game, connects the parts and runs them |
+| `src/console/clock`, `clocked_bus` | Keep the PPU in step with the CPU |
 | `src/console/interrupt_lines` | The NMI and IRQ wires into the CPU |
 | `src/save/save_file` | Reads and writes save files |
-| `src/ppu/mock_ppu` | Stand-in for the graphics chip: no picture, but sprite memory works |
+| `src/ppu/ppu` | The graphics chip (PPU) and its registers at `$2000-$2007` |
+| `src/ppu/ppu_memory` | What the PPU sees: tiles, nametables with mirroring, palettes |
+| `src/ppu/ppu_timing` | Which line and dot of the picture the PPU is at |
+| `src/ppu/scroll_registers` | The position in the background, for scrolling |
+| `src/ppu/sprite_memory` | The list of 64 sprites |
+| `src/ppu/open_bus` | Values left over on the PPU's wires |
 | `src/io/io_registers` | The registers at `$4000-$4017`: sound chip, controllers, DMA |
 | `src/io/controller` | A controller, which reports its 8 buttons one at a time |
 | `src/io/oam_dma` | Copies sprite data while the CPU is paused |

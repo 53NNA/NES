@@ -5,7 +5,7 @@
 #include <array>
 
 #include "src/memory/nes_bus.h"
-#include "src/ppu/mock_ppu.h"
+#include "tests/ppu/mock_ppu.h"
 
 TEST(OamDma, WaitsForARequest) {
     OamDma dma;

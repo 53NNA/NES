@@ -12,14 +12,6 @@ cc_library(
 )
 
 cc_library(
-    name = "mock_ppu",
-    srcs = ["mock_ppu.cpp"],
-    hdrs = ["mock_ppu.h"],
-    copts = NES_COPTS,
-    deps = ["//src/memory:bus"],
-)
-
-cc_library(
     name = "scroll_registers",
     srcs = ["scroll_registers.cpp"],
     hdrs = ["scroll_registers.h"],
@@ -48,9 +40,17 @@ cc_library(
     deps = [
         ":open_bus",
         ":ppu_memory",
+        ":ppu_timing",
         ":scroll_registers",
         ":sprite_memory",
         "//src/mapper",
         "//src/memory:bus",
     ],
+)
+
+cc_library(
+    name = "ppu_timing",
+    srcs = ["ppu_timing.cpp"],
+    hdrs = ["ppu_timing.h"],
+    copts = NES_COPTS,
 )

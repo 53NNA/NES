@@ -5,7 +5,7 @@
 
 #include "src/memory/bus.h"
 
-// A stand-in for the graphics chip (PPU) until we build the real one.
+// A simple stand-in for the graphics chip (PPU), for tests of other parts.
 //
 // It draws nothing and has no timing, so it never starts vertical blank or
 // sends an NMI. It only does enough for the rest of the console to talk to it:

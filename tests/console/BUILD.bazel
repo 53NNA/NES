@@ -48,3 +48,20 @@ cc_test(
         "@googletest//:gtest_main",
     ],
 )
+
+cc_test(
+    name = "clock_test",
+    size = "small",
+    srcs = ["clock_test.cpp"],
+    copts = NES_COPTS,
+    deps = [
+        "//src/console:clock",
+        "//src/console:clocked_bus",
+        "//src/console:interrupt_lines",
+        "//src/mapper:nrom",
+        "//src/memory:flat_memory",
+        "//src/ppu",
+        "//tests/mapper:test_cartridge",
+        "@googletest//:gtest_main",
+    ],
+)

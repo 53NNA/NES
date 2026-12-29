@@ -6,6 +6,7 @@
 #include "src/memory/bus.h"
 #include "src/ppu/open_bus.h"
 #include "src/ppu/ppu_memory.h"
+#include "src/ppu/ppu_timing.h"
 #include "src/ppu/scroll_registers.h"
 #include "src/ppu/sprite_memory.h"
 
@@ -27,6 +28,16 @@ class Ppu : public Bus {
     // The mapper must outlive the PPU.
     explicit Ppu(Mapper& mapper);
 
+    // Like the reset button: forgets the settings but keeps all memory.
+    void reset();
+
+    // Runs for one dot.
+    void tick();
+
+    // True while the PPU wants to interrupt the CPU: during vertical blank, if
+    // the program asked for it.
+    bool nmiRequested() const;
+
     // Expects $2000-$2007. NesBus has already removed the mirroring.
     uint8_t read(uint16_t address) override;
     void write(uint16_t address, uint8_t value) override;
@@ -34,18 +45,27 @@ class Ppu : public Bus {
     // For tests and debugging tools. These have no side effects.
     const PpuMemory& memory() const;
     const SpriteMemory& spriteMemory() const;
+    const PpuTiming& timing() const;
 
   private:
     uint8_t readStatus();
     uint8_t readData();
     void moveToNextAddress();
 
+    // Is the background or are the sprites switched on?
+    bool isDrawingEnabled() const;
+
     PpuMemory memory_;
     SpriteMemory spriteMemory_;
     ScrollRegisters scroll_;
     OpenBus openBus_;
+    PpuTiming timing_;
 
     uint8_t control_ = 0;
     uint8_t mask_ = 0;
     uint8_t readBuffer_ = 0;  // what the next read of $2007 returns
+
+    // The flags in $2002
+    bool inVerticalBlank_ = false;
+    bool skipVerticalBlank_ = false;  // see readStatus()
 };
