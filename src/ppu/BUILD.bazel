@@ -38,6 +38,8 @@ cc_library(
     hdrs = ["ppu.h"],
     copts = NES_COPTS,
     deps = [
+        ":background",
+        ":frame",
         ":open_bus",
         ":ppu_memory",
         ":ppu_timing",
@@ -53,4 +55,29 @@ cc_library(
     srcs = ["ppu_timing.cpp"],
     hdrs = ["ppu_timing.h"],
     copts = NES_COPTS,
+)
+
+cc_library(
+    name = "frame",
+    srcs = ["frame.cpp"],
+    hdrs = ["frame.h"],
+    copts = NES_COPTS,
+)
+
+cc_library(
+    name = "colors",
+    srcs = ["colors.cpp"],
+    hdrs = ["colors.h"],
+    copts = NES_COPTS,
+)
+
+cc_library(
+    name = "background",
+    srcs = ["background.cpp"],
+    hdrs = ["background.h"],
+    copts = NES_COPTS,
+    deps = [
+        ":ppu_memory",
+        ":scroll_registers",
+    ],
 )

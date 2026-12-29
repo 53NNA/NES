@@ -104,3 +104,38 @@ cc_test(
         "@googletest//:gtest_main",
     ],
 )
+
+cc_library(
+    name = "ppu_drawing_fixture",
+    testonly = True,
+    hdrs = ["ppu_drawing_fixture.h"],
+    copts = NES_COPTS,
+    deps = [
+        "//src/mapper:nrom",
+        "//src/ppu",
+        "//tests/mapper:test_cartridge",
+        "@googletest//:gtest",
+    ],
+)
+
+cc_test(
+    name = "colors_test",
+    size = "small",
+    srcs = ["colors_test.cpp"],
+    copts = NES_COPTS,
+    deps = [
+        "//src/ppu:colors",
+        "@googletest//:gtest_main",
+    ],
+)
+
+cc_test(
+    name = "ppu_background_test",
+    size = "small",
+    srcs = ["ppu_background_test.cpp"],
+    copts = NES_COPTS,
+    deps = [
+        ":ppu_drawing_fixture",
+        "@googletest//:gtest_main",
+    ],
+)

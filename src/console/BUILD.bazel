@@ -51,6 +51,7 @@ cc_library(
         "//src/mapper:mapper_factory",
         "//src/memory:nes_bus",
         "//src/ppu",
+        "//src/ppu:frame",
         "//src/save:save_file",
     ],
 )

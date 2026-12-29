@@ -4,6 +4,8 @@
 
 #include "src/mapper/mapper.h"
 #include "src/memory/bus.h"
+#include "src/ppu/background.h"
+#include "src/ppu/frame.h"
 #include "src/ppu/open_bus.h"
 #include "src/ppu/ppu_memory.h"
 #include "src/ppu/ppu_timing.h"
@@ -38,6 +40,12 @@ class Ppu : public Bus {
     // the program asked for it.
     bool nmiRequested() const;
 
+    // The picture. It is complete from line 240 until the next frame starts.
+    const Frame& frame() const;
+
+    // How many pictures have been completed.
+    uint64_t finishedPictures() const;
+
     // Expects $2000-$2007. NesBus has already removed the mirroring.
     uint8_t read(uint16_t address) override;
     void write(uint16_t address, uint8_t value) override;
@@ -55,11 +63,22 @@ class Ppu : public Bus {
     // Is the background or are the sprites switched on?
     bool isDrawingEnabled() const;
 
+    // Is the PPU busy with a line right now, so that it uses the scroll position?
+    bool isDrawing() const;
+
+    void updateBackground();
+    void drawPixel();
+    uint8_t backgroundPixel(int x) const;
+    uint8_t colorWhileOff() const;
+
     PpuMemory memory_;
     SpriteMemory spriteMemory_;
     ScrollRegisters scroll_;
     OpenBus openBus_;
     PpuTiming timing_;
+    Background background_;
+    Frame frame_;
+    uint64_t finishedPictures_ = 0;
 
     uint8_t control_ = 0;
     uint8_t mask_ = 0;

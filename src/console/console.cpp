@@ -79,6 +79,15 @@ int Console::step() {
     return static_cast<int>(clock_.cycles() - start);
 }
 
+void Console::runFrame() {
+    uint64_t finished = ppu_.finishedPictures();
+    while (ppu_.finishedPictures() == finished) {
+        step();
+    }
+}
+
+const Frame& Console::frame() const { return ppu_.frame(); }
+
 int Console::handleInterrupt() {
     // NMI goes first if both arrive together. The IRQ is not lost: its line
     // stays on until the device that asked for it has been dealt with.

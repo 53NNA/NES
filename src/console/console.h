@@ -15,6 +15,7 @@
 #include "src/io/oam_dma.h"
 #include "src/mapper/mapper.h"
 #include "src/memory/nes_bus.h"
+#include "src/ppu/frame.h"
 #include "src/ppu/ppu.h"
 
 // A whole NES with a cartridge in it, switched on and ready to run.
@@ -47,6 +48,12 @@ class Console {
     // or run one instruction, plus the DMA it may have asked for. Returns how
     // many CPU cycles that took.
     int step();
+
+    // Runs until the next picture is complete.
+    void runFrame();
+
+    // The latest picture. Look at it right after runFrame().
+    const Frame& frame() const;
 
     // Writes the save file now, if this game has one and its memory changed. Call
     // this now and then, so that a crash does not lose everything. Throws
