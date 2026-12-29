@@ -28,12 +28,13 @@ Console::Console(Cartridge cartridge, const std::string& savePath)
       lastSavedRam_(mapper_->prgRam()),
       ppu_(*mapper_),
       ioRegisters_(controller1_, controller2_, oamDma_),
-      clock_(ppu_, interrupts_),
-      clockedBus_(bus_, clock_),
+      clock_(ppu_, apu_, interrupts_),
+      clockedBus_(bus_, clock_, apu_.dmc()),
       cpu_(clockedBus_) {
     bus_.connectCartridge(mapper_.get());
     bus_.connectIoRegisters(&ioRegisters_);
     bus_.connectPpu(&ppu_);
+    ioRegisters_.connectApu(&apu_);
     reset();
 }
 
@@ -57,26 +58,33 @@ void Console::saveGame() {
 void Console::reset() {
     interrupts_.takeNmi();  // Forget an NMI from before the reset.
     ppu_.reset();
+    apu_.reset();
     uint64_t start = clock_.cycles();
-    clock_.runUntil(start + cpu_.reset());
+    uint64_t waited = clockedBus_.waitedCycles();
+    finishCycles(start, cpu_.reset(), waited);
 }
 
 int Console::step() {
     uint64_t start = clock_.cycles();
+    uint64_t waited = clockedBus_.waitedCycles();
 
-    // Time already passes while the CPU uses the bus. runUntil() adds the cycles
-    // in which it was only thinking.
     int cycles = handleInterrupt();
     if (cycles == 0) {
         cycles = cpu_.step();
     }
-    clock_.runUntil(start + cycles);
+    finishCycles(start, cycles, waited);
 
     if (oamDma_.pending()) {
         uint64_t dmaStart = clock_.cycles();
-        clock_.runUntil(dmaStart + oamDma_.run(clockedBus_, dmaStart));
+        waited = clockedBus_.waitedCycles();
+        finishCycles(dmaStart, oamDma_.run(clockedBus_, dmaStart), waited);
     }
     return static_cast<int>(clock_.cycles() - start);
+}
+
+void Console::finishCycles(uint64_t start, int cycles, uint64_t waitedBefore) {
+    uint64_t passed = clock_.cycles() - start - (clockedBus_.waitedCycles() - waitedBefore);
+    clockedBus_.idle(cycles - static_cast<int>(passed));
 }
 
 void Console::runFrame() {
@@ -88,13 +96,15 @@ void Console::runFrame() {
 
 const Frame& Console::frame() const { return ppu_.frame(); }
 
+std::vector<float> Console::takeSamples() { return apu_.takeSamples(); }
+
 int Console::handleInterrupt() {
     // NMI goes first if both arrive together. The IRQ is not lost: its line
     // stays on until the device that asked for it has been dealt with.
     if (!clock_.nmiJustArrived() && interrupts_.takeNmi()) {
         return cpu_.nmi();
     }
-    if (interrupts_.irqRequested()) {
+    if (!clock_.irqJustArrived() && interrupts_.irqRequested()) {
         return cpu_.irq();  // 0 if the program has turned IRQs off
     }
     return 0;
@@ -111,5 +121,7 @@ Cpu& Console::cpu() { return cpu_; }
 NesBus& Console::bus() { return bus_; }
 
 Ppu& Console::ppu() { return ppu_; }
+
+Apu& Console::apu() { return apu_; }
 
 InterruptLines& Console::interrupts() { return interrupts_; }

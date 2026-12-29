@@ -5,6 +5,7 @@
 #include <string>
 #include <vector>
 
+#include "src/apu/apu.h"
 #include "src/cartridge/cartridge.h"
 #include "src/console/clock.h"
 #include "src/console/clocked_bus.h"
@@ -55,6 +56,10 @@ class Console {
     // The latest picture. Look at it right after runFrame().
     const Frame& frame() const;
 
+    // The sound since the last call: kSampleRate samples per second, between -1
+    // and 1.
+    std::vector<float> takeSamples();
+
     // Writes the save file now, if this game has one and its memory changed. Call
     // this now and then, so that a crash does not lose everything. Throws
     // SaveFileError if it fails.
@@ -72,17 +77,23 @@ class Console {
     Cpu& cpu();
     NesBus& bus();
     Ppu& ppu();
+    Apu& apu();
     InterruptLines& interrupts();
 
   private:
     // Returns the cycles used, or 0 if there was no interrupt to handle.
     int handleInterrupt();
 
+    // Passes the time that the CPU says it needed since `start`. Part of it has
+    // already passed while it used the bus. Waiting for the DMC comes on top.
+    void finishCycles(uint64_t start, int cycles, uint64_t waitedBefore);
+
     std::string savePath_;  // empty if this game does not save
     std::unique_ptr<Mapper> mapper_;
     std::vector<uint8_t> lastSavedRam_;
     NesBus bus_;
     Ppu ppu_;
+    Apu apu_;
     OamDma oamDma_;
     Controller controller1_;
     Controller controller2_;

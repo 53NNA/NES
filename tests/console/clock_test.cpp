@@ -7,22 +7,31 @@
 #include "src/memory/flat_memory.h"
 #include "tests/mapper/test_cartridge.h"
 
+namespace {
+
+void runUntil(Clock& clock, uint64_t cycle) {
+    while (clock.cycles() < cycle) {
+        clock.passCycle();
+    }
+}
+
+}  // namespace
+
 class ClockTest : public ::testing::Test {
   protected:
     Nrom mapper{makeCartridge(1, 1)};
     Ppu ppu{mapper};
+    Apu apu;
     InterruptLines interrupts;
-    Clock clock{ppu, interrupts};
+    Clock clock{ppu, apu, interrupts};
     FlatMemory memory;
-    ClockedBus bus{memory, clock};
+    ClockedBus bus{memory, clock, apu.dmc()};
 };
 
 TEST_F(ClockTest, PpuRunsThreeDotsPerCycle) {
-    clock.runUntil(10);
+    runUntil(clock, 10);
     EXPECT_EQ(clock.cycles(), 10u);
     EXPECT_EQ(ppu.timing().dot(), 30);
-    clock.runUntil(5);  // Already past that.
-    EXPECT_EQ(clock.cycles(), 10u);
 }
 
 TEST_F(ClockTest, EachBusAccessTakesOneCycle) {
@@ -35,11 +44,11 @@ TEST_F(ClockTest, EachBusAccessTakesOneCycle) {
 
 TEST_F(ClockTest, PassesTheNmiOnOnce) {
     ppu.write(0x2000, 0x80);
-    clock.runUntil(241 * 341 / 3);
+    runUntil(clock, 241 * 341 / 3);
     EXPECT_FALSE(interrupts.takeNmi());
-    clock.runUntil(clock.cycles() + 2);
+    runUntil(clock, clock.cycles() + 2);
     EXPECT_TRUE(interrupts.takeNmi());
-    clock.runUntil(clock.cycles() + 100);
+    runUntil(clock, clock.cycles() + 100);
     EXPECT_FALSE(interrupts.takeNmi());
 }
 
@@ -47,10 +56,10 @@ TEST_F(ClockTest, KnowsWhenAnNmiCameInTheLastCycle) {
     ppu.write(0x2000, 0x80);
     while (!interrupts.nmiPending()) {
         EXPECT_FALSE(clock.nmiJustArrived());
-        clock.runUntil(clock.cycles() + 1);
+        runUntil(clock, clock.cycles() + 1);
     }
     EXPECT_TRUE(clock.nmiJustArrived());
-    clock.runUntil(clock.cycles() + 1);
+    runUntil(clock, clock.cycles() + 1);
     EXPECT_FALSE(clock.nmiJustArrived());
     EXPECT_TRUE(interrupts.nmiPending());
 }
@@ -67,9 +76,10 @@ TEST(ClockedBus, ReadingTheStatusCanCancelTheNmi) {
                           Case{1, true, false}, Case{2, true, true}}) {
         Nrom mapper(makeCartridge(1, 1));
         Ppu ppu(mapper);
+        Apu apu;
         InterruptLines interrupts;
-        Clock clock(ppu, interrupts);
-        ClockedBus bus(ppu, clock);
+        Clock clock(ppu, apu, interrupts);
+        ClockedBus bus(ppu, clock, apu.dmc());
         ppu.write(0x2000, 0x80);
 
         // Go to 2 dots before the read, using whole cycles at the end.
@@ -77,10 +87,10 @@ TEST(ClockedBus, ReadingTheStatusCanCancelTheNmi) {
         for (int i = 0; i < startOfRead % 3; i++) {
             ppu.tick();
         }
-        clock.runUntil(startOfRead / 3);
+        runUntil(clock, startOfRead / 3);
 
         EXPECT_EQ((bus.read(0x2002) & 0x80) != 0, c.seesFlag) << c.dotsAfterStart;
-        clock.runUntil(clock.cycles() + 3);
+        runUntil(clock, clock.cycles() + 3);
         EXPECT_EQ(interrupts.takeNmi(), c.getsNmi) << c.dotsAfterStart;
     }
 }
