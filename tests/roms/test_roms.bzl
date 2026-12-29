@@ -100,6 +100,22 @@ _FILES = {
     "apu_mixer/dmc.nes": "036e7a3222f56e7a823b693bae0243e6c8c7ae032defbbd15c8631da468d6ea7",
     "instr_timing/rom_singles/1-instr_timing.nes": "e260068839fe3d0402376e97e4ee15f5790ee77c701fd0700bba057527910222",
     "instr_timing/rom_singles/2-branch_timing.nes": "0afaa393f375844ab98834c1ecba7fa6d8c44880c8b6e738936d0f04a84c8538",
+    "apu_test/apu_test.nes": "00d4722bae1c82a14528dd3220462d3fb9ce4b14b8cec996619dea23e07fef0a",
+    "ppu_vbl_nmi/ppu_vbl_nmi.nes": "8dbab1be785585c399cf055ef02147b788ab75fd80e81cf9568a2feafc03fb7d",
+    "instr_test-v5/official_only.nes": "589b8835deb5cbc69618dac193a3dbd675540f7f2794e2d2a92e97beb8abc3cb",
+    "mmc3_test_2/rom_singles/1-clocking.nes": "b06d8a97f0ca672be92c841d6af7d1e650696e86e9cc0cf6eeb90d67a6ab499b",
+    "mmc3_test_2/rom_singles/2-details.nes": "e7af16c764b119e60effb7b1cfeec3dd8e2e657041283693cdbbeedb4081f1e3",
+    "mmc3_test_2/rom_singles/3-A12_clocking.nes": "b375f15b9f9d372c8084b9c50928be9e41a3ac48be831ce82d203c18891433ad",
+    "mmc3_test_2/rom_singles/4-scanline_timing.nes": "14a220b9d1272acc7a820ab38e9762a7cdf2d54c65e753be87f23dfcaf1bb845",
+    "mmc3_test_2/rom_singles/5-MMC3.nes": "e0824123d60b83868dac1189b28250f8e10376a01be468a5a74aa59937cb32ca",
+    "mmc3_irq_tests/1.Clocking.nes": "699d0644bd2b6ff4c9ba598c9609f4a3da536594b6363585b2caf82cf337ac88",
+    "mmc3_irq_tests/2.Details.nes": "0af95238b69806c072c28aed0fa8ad812157dfee928a6c9cea8d5420268baade",
+    "mmc3_irq_tests/3.A12_clocking.nes": "3b936e1079f12bdc5e55aa82def017ddc76fd79e3879ff0478d41ca718302e7c",
+    "mmc3_irq_tests/4.Scanline_timing.nes": "3369e8f73a96ec97918c6c9440804a369a19256c57df91e62881555f21528894",
+    "mmc3_irq_tests/6.MMC3_rev_B.nes": "d8a2af42cdafe8046b36109e6f6ff71ca0d7f5d62c7d5953e0aa1d1828a86088",
+    "scrolltest/scroll.nes": "04ebe8b768ffc31fc1fa18a21f2e1884d0d3df2588f5efee53e881a339874db7",
+    "other/BladeBuster.nes": "0195973f2a9783a3642325b30fdbb3bf9da4e70554fb56c2ceb6cb38ccc9930a",
+    "other/oam3.nes": "b1a00f97c4109cf574b36b0668e86ffea3f118654c043a6d892bb6af2dfd4ade",
 }
 
 def _test_roms_impl(ctx):

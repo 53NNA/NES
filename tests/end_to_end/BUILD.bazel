@@ -23,6 +23,7 @@ cc_test(
         "@test_roms//:folder.txt",
     ],
     env = {"TEST_ROM_FOLDER_FILE": "$(rootpath @test_roms//:folder.txt)"},
+    shard_count = 4,  # run its tests in parallel
     deps = [
         ":picture",
         "//src/console",

@@ -9,6 +9,10 @@ enum class Mirroring {
     Horizontal,  // left and right are the same: suits games that scroll vertically
     Vertical,    // top and bottom are the same: suits games that scroll horizontally
     FourScreen,  // the cartridge adds memory, so all 4 are different (rare)
+
+    // All 4 are the same. Some mappers can switch between the two screens.
+    FirstScreen,
+    SecondScreen,
 };
 
 // What is inside a game cartridge, whatever file format it came from.

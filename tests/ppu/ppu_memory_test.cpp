@@ -4,6 +4,7 @@
 
 #include <vector>
 
+#include "src/mapper/mmc1.h"
 #include "src/mapper/nrom.h"
 #include "tests/mapper/test_cartridge.h"
 
@@ -62,6 +63,29 @@ TEST(PpuMemory, HorizontalMirroring) { expectNametables(Mirroring::Horizontal, {
 TEST(PpuMemory, VerticalMirroring) { expectNametables(Mirroring::Vertical, {0, 1, 0, 1}); }
 
 TEST(PpuMemory, FourScreenMirroring) { expectNametables(Mirroring::FourScreen, {0, 1, 2, 3}); }
+
+TEST(PpuMemory, OneScreenMirroring) {
+    expectNametables(Mirroring::FirstScreen, {0, 0, 0, 0});
+    expectNametables(Mirroring::SecondScreen, {0, 0, 0, 0});
+}
+
+TEST(PpuMemory, TheTwoSingleScreensAreDifferentMemory) {
+    // The same screens that vertical mirroring shows next to each other.
+    Mmc1 mapper(makeCartridge(2, 1));
+    PpuMemory memory(mapper);
+    auto setMirroring = [&](int value) {
+        for (int bit = 0; bit < 5; bit++) {
+            mapper.write(0x8000, value >> bit);
+        }
+    };
+    setMirroring(2);  // vertical
+    memory.write(0x2000, 0x11);
+    memory.write(0x2400, 0x22);
+    setMirroring(0);
+    EXPECT_EQ(memory.read(0x2400), 0x11);
+    setMirroring(1);
+    EXPECT_EQ(memory.read(0x2000), 0x22);
+}
 
 TEST(PpuMemory, EveryNametableByteIsSeparate) {
     Nrom mapper(cartridgeWith(Mirroring::Vertical));

@@ -10,7 +10,7 @@
 namespace {
 
 // The smallest possible mapper. It lets each test choose the offsets, and
-// remembers what selectBank() was given.
+// remembers what was written to it, on a board with bus conflicts.
 class TestMapper : public Mapper {
   public:
     using Mapper::Mapper;
@@ -23,9 +23,9 @@ class TestMapper : public Mapper {
   protected:
     size_t prgOffset(uint16_t address) const override { return prgBase + (address - 0x8000); }
     size_t chrOffset(uint16_t address) const override { return chrBase + address; }
-    void selectBank(uint8_t value) override {
+    void writeRegister(uint16_t address, uint8_t value) override {
         selectCalls++;
-        selected = value;
+        selected = withBusConflict(address, value);
     }
 };
 

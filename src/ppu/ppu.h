@@ -61,6 +61,9 @@ class Ppu : public Bus {
     uint8_t readData();
     void moveToNextAddress();
 
+    // While the PPU is not drawing, the cartridge sees the address from $2006.
+    void showAddress();
+
     // Is the background or are the sprites switched on?
     bool isDrawingEnabled() const;
 
@@ -69,6 +72,7 @@ class Ppu : public Bus {
 
     void updateBackground();
     void updateSprites();
+    SpriteSettings spriteSettings() const;
     void drawPixel();
     uint8_t backgroundPixel(int x) const;
     SpritePixel spritePixel(int x) const;

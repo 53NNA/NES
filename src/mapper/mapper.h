@@ -34,8 +34,15 @@ class Mapper : public Bus {
     uint8_t readChr(uint16_t address) const;
     void writeChr(uint16_t address, uint8_t value);
 
-    // How this cartridge arranges the background screens.
-    Mirroring mirroring() const;
+    // How this cartridge arranges the background screens. On simple boards this is
+    // fixed. Others let the program change it.
+    virtual Mirroring mirroring() const;
+
+    // Some mappers watch what the console does and interrupt the CPU at the right
+    // moment. The others ignore these.
+    virtual void ppuAddressChanged(uint16_t address);  // the PPU uses this address now
+    virtual void cpuCyclePassed();
+    virtual bool irqRequested() const;
 
     // The memory that a battery keeps alive, if the cartridge has one.
     const std::vector<uint8_t>& prgRam() const;
@@ -52,8 +59,18 @@ class Mapper : public Bus {
     // same way. Without an override there is just one fixed bank.
     virtual size_t chrOffset(uint16_t address) const;
 
+    // Which byte of PRG RAM appears at a CPU address in $6000-$7FFF? Without an
+    // override there is just one fixed bank.
+    virtual size_t prgRamOffset(uint16_t address) const;
+
     // The program wrote `value` to $8000-$FFFF. Ignored without an override.
-    virtual void selectBank(uint8_t value);
+    virtual void writeRegister(uint16_t address, uint8_t value);
+
+    // Simple boards do not switch the ROM off during a write, so the CPU and the
+    // ROM both drive the wires (a "bus conflict"). A 0 from either side wins,
+    // which works out as AND. This returns what the mapper then sees. Games avoid
+    // trouble by writing over a ROM byte that already holds the same value.
+    uint8_t withBusConflict(uint16_t address, uint8_t value);
 
     size_t prgRomSize() const;
 

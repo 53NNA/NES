@@ -22,8 +22,16 @@ class PpuMemory {
     explicit PpuMemory(Mapper& mapper);
 
     // Only the lowest 14 bits of an address count, as on the real chip.
+    // read() has no side effects.
     uint8_t read(uint16_t address) const;
     void write(uint16_t address, uint8_t value);
+
+    // Puts an address on the PPU's bus. The cartridge can see it, and some mappers
+    // use that to find out how far the picture has been drawn.
+    void setAddress(uint16_t address);
+
+    // What the PPU does while drawing: both of the above.
+    uint8_t fetch(uint16_t address);
 
   private:
     size_t nametableIndex(uint16_t address) const;

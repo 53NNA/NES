@@ -25,8 +25,7 @@ class Background {
 
     // Does the part of fetching a tile that belongs to this dot. `patternTable`
     // is $0000 or $1000.
-    void fetch(int dot, const PpuMemory& memory, const ScrollRegisters& scroll,
-               uint16_t patternTable);
+    void fetch(int dot, PpuMemory& memory, const ScrollRegisters& scroll, uint16_t patternTable);
 
     // The current pixel: which palette in bits 3-2, and which of its colors in
     // bits 1-0. Returns 0 if it is transparent. `fineX` is 0-7.

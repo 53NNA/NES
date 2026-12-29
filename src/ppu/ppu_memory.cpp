@@ -45,6 +45,13 @@ void PpuMemory::write(uint16_t address, uint8_t value) {
     }
 }
 
+void PpuMemory::setAddress(uint16_t address) { mapper_.ppuAddressChanged(address & kAddressMask); }
+
+uint8_t PpuMemory::fetch(uint16_t address) {
+    setAddress(address);
+    return read(address);
+}
+
 size_t PpuMemory::nametableIndex(uint16_t address) const {
     int nametable = (address / kNametableSize) % 4;  // 0 1
     int offset = address % kNametableSize;           // 2 3
@@ -58,6 +65,12 @@ size_t PpuMemory::nametableIndex(uint16_t address) const {
             block = nametable % 2;  // 0 1
             break;                  // 0 1
         case Mirroring::FourScreen:
+            break;
+        case Mirroring::FirstScreen:
+            block = 0;
+            break;
+        case Mirroring::SecondScreen:
+            block = 1;
             break;
     }
     return block * kNametableSize + offset;

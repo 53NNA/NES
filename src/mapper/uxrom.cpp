@@ -8,4 +8,6 @@ size_t Uxrom::prgOffset(uint16_t address) const {
     return prgBank_ * kPrgBankSize + (address - 0x8000);
 }
 
-void Uxrom::selectBank(uint8_t value) { prgBank_ = value; }
+void Uxrom::writeRegister(uint16_t address, uint8_t value) {
+    prgBank_ = withBusConflict(address, value);
+}

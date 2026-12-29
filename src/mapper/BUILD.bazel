@@ -40,13 +40,40 @@ cc_library(
 )
 
 cc_library(
+    name = "axrom",
+    srcs = ["axrom.cpp"],
+    hdrs = ["axrom.h"],
+    copts = NES_COPTS,
+    deps = [":mapper"],
+)
+
+cc_library(
+    name = "mmc1",
+    srcs = ["mmc1.cpp"],
+    hdrs = ["mmc1.h"],
+    copts = NES_COPTS,
+    deps = [":mapper"],
+)
+
+cc_library(
+    name = "mmc3",
+    srcs = ["mmc3.cpp"],
+    hdrs = ["mmc3.h"],
+    copts = NES_COPTS,
+    deps = [":mapper"],
+)
+
+cc_library(
     name = "mapper_factory",
     srcs = ["mapper_factory.cpp"],
     hdrs = ["mapper_factory.h"],
     copts = NES_COPTS,
     deps = [
+        ":axrom",
         ":cnrom",
         ":mapper",
+        ":mmc1",
+        ":mmc3",
         ":nrom",
         ":uxrom",
         "//src/cartridge:cartridge",

@@ -23,13 +23,16 @@ struct SpriteSettings {
 // picks the sprites for the next one. It only has room for 8 of them.
 class Sprites {
   public:
-    // Picks the sprites that touch `line` and fetches their pixels. Returns true
-    // if there were more than 8.
-    bool prepareLine(int line, const SpriteMemory& sprites, const PpuMemory& memory,
-                     SpriteSettings settings);
+    // Picks the sprites that touch `line`. Returns true if there were more than 8.
+    bool prepareLine(int line, const SpriteMemory& sprites, SpriteSettings settings);
 
     // For lines without sprites.
-    void clear();
+    void clear(SpriteSettings settings);
+
+    // Fetches the pixels of the sprites, during dots 257-320. Like a tile of the
+    // background, each one takes 8 dots. The PPU always fetches 8 sprites. For
+    // places that are free, it fetches tile $FF and throws the result away.
+    void fetch(int dot, PpuMemory& memory);
 
     SpritePixel pixel(int x) const;
 
@@ -37,6 +40,7 @@ class Sprites {
     static constexpr int kMaxPerLine = 8;
 
     struct Sprite {
+        uint16_t patternAddress;
         int x;
         uint8_t patternLow;  // the low bit of each of its 8 pixels on this line
         uint8_t patternHigh;

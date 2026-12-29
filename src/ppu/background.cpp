@@ -7,7 +7,7 @@ void Background::shift() {
     shiftPaletteHigh_ <<= 1;
 }
 
-void Background::fetch(int dot, const PpuMemory& memory, const ScrollRegisters& scroll,
+void Background::fetch(int dot, PpuMemory& memory, const ScrollRegisters& scroll,
                        uint16_t patternTable) {
     // Each tile takes 16 bytes: 8 rows of low bits, then 8 rows of high bits.
     uint16_t pattern = patternTable + tile_ * 16 + scroll.fineY();
@@ -15,16 +15,16 @@ void Background::fetch(int dot, const PpuMemory& memory, const ScrollRegisters& 
     switch ((dot - 1) % 8) {
         case 0:
             loadShiftRegisters();  // The tile before this one is complete.
-            tile_ = memory.read(scroll.tileAddress());
+            tile_ = memory.fetch(scroll.tileAddress());
             break;
         case 2:
-            palette_ = (memory.read(scroll.attributeAddress()) >> scroll.attributeShift()) & 0x03;
+            palette_ = (memory.fetch(scroll.attributeAddress()) >> scroll.attributeShift()) & 0x03;
             break;
         case 4:
-            patternLow_ = memory.read(pattern);
+            patternLow_ = memory.fetch(pattern);
             break;
         case 6:
-            patternHigh_ = memory.read(pattern + 8);
+            patternHigh_ = memory.fetch(pattern + 8);
             break;
         default:
             break;  // Each fetch takes 2 dots.

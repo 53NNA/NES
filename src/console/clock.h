@@ -4,6 +4,7 @@
 
 #include "src/apu/apu.h"
 #include "src/console/interrupt_lines.h"
+#include "src/mapper/mapper.h"
 #include "src/ppu/ppu.h"
 
 // Counts CPU cycles and keeps the rest of the hardware in step with them.
@@ -12,7 +13,7 @@
 // The APU runs at the speed of the CPU.
 class Clock {
   public:
-    Clock(Ppu& ppu, Apu& apu, InterruptLines& interrupts);
+    Clock(Ppu& ppu, Apu& apu, Mapper& mapper, InterruptLines& interrupts);
 
     // The CPU uses the bus after 2 of the cycle's 3 dots, so call it between
     // these. At the end of the cycle the CPU looks at the interrupt lines.
@@ -34,6 +35,7 @@ class Clock {
   private:
     Ppu& ppu_;
     Apu& apu_;
+    Mapper& mapper_;
     InterruptLines& interrupts_;
     uint64_t cycles_ = 0;
     bool nmiJustArrived_ = false;

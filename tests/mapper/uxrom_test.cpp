@@ -40,3 +40,10 @@ TEST(Uxrom, SwitchingDoesNotAffectChr) {
     mapper.write(kSafeWriteAddress, 2);
     EXPECT_EQ(mapper.readChr(0x0123), 0x42);
 }
+
+TEST(Uxrom, HasBusConflicts) {
+    Cartridge cartridge = makeCartridge(4, 4);
+    Uxrom mapper(cartridge);
+    mapper.write(0x8001, 3);  // The ROM holds 1 here, so the mapper sees 3 & 1.
+    EXPECT_EQ(mapper.read(0x8000), cartridge.prgRom[16384]);
+}

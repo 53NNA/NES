@@ -105,3 +105,34 @@ TEST(EndToEnd, TutorialSpriteFollowsTheController) {
     EXPECT_LT(console.ppu().spriteMemory().at(0), y);
     expectPicture(console, "tutor_up", 0x480f0ca5);
 }
+
+// MMC1: a background that scrolls in all directions above a fixed part.
+TEST(EndToEnd, Mmc1ScrollTestFollowsTheController) {
+    Console console(testRomPath("scrolltest/scroll.nes"), ::testing::TempDir());
+    runFrames(console, 60);
+    expectPicture(console, "scroll_start", 0x1dd64c7a);
+    pressButton(console, Button::Right, 21);
+    expectPicture(console, "scroll_right", 0x4721c2c7);
+}
+
+// MMC3: a whole game. It interrupts the CPU at a line near the bottom, so that the
+// score stays in place while the background scrolls.
+TEST(EndToEnd, Mmc3GameCanBePlayed) {
+    Console console(testRomPath("other/BladeBuster.nes"), ::testing::TempDir());
+    runFrames(console, 600);
+    expectPicture(console, "blade_buster_title", 0x05086231);
+    pressButton(console, Button::Start, 10);
+    runFrames(console, 300);
+    expectPicture(console, "blade_buster_start", 0x5c758b05);
+    pressButton(console, Button::Right, 40);
+    pressButton(console, Button::A, 100);
+    expectPicture(console, "blade_buster_playing", 0x9c540d87);
+}
+
+// AxROM: shows the contents of sprite memory on a single screen.
+TEST(EndToEnd, AxromShowsASingleScreen) {
+    Console console(testRomPath("other/oam3.nes"), ::testing::TempDir());
+    runFrames(console, 60);
+    EXPECT_EQ(console.ppu().memory().read(0x21E0), console.ppu().memory().read(0x2DE0));
+    expectPicture(console, "oam3", 0x9e089889);
+}
