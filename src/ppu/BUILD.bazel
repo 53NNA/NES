@@ -18,3 +18,39 @@ cc_library(
     copts = NES_COPTS,
     deps = ["//src/memory:bus"],
 )
+
+cc_library(
+    name = "scroll_registers",
+    srcs = ["scroll_registers.cpp"],
+    hdrs = ["scroll_registers.h"],
+    copts = NES_COPTS,
+)
+
+cc_library(
+    name = "sprite_memory",
+    srcs = ["sprite_memory.cpp"],
+    hdrs = ["sprite_memory.h"],
+    copts = NES_COPTS,
+)
+
+cc_library(
+    name = "open_bus",
+    srcs = ["open_bus.cpp"],
+    hdrs = ["open_bus.h"],
+    copts = NES_COPTS,
+)
+
+cc_library(
+    name = "ppu",
+    srcs = ["ppu.cpp"],
+    hdrs = ["ppu.h"],
+    copts = NES_COPTS,
+    deps = [
+        ":open_bus",
+        ":ppu_memory",
+        ":scroll_registers",
+        ":sprite_memory",
+        "//src/mapper",
+        "//src/memory:bus",
+    ],
+)
