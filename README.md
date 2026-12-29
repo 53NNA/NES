@@ -32,7 +32,7 @@ bazel run -c opt //src/app:nes -- roms/game.nes
 The first build takes a minute or so because it includes SDL 2, the library that
 opens the window. You don't need to install it.
 
-Games that use mapper 0, 2 or 3 can run. If a game needs another one, the
+Games that use mapper 0, 1, 2, 3, 4 or 7 can run. If a game needs another one, the
 emulator says so.
 
 If the cartridge had a battery, the game is saved every few seconds and when you
@@ -68,6 +68,9 @@ are not stored in this repo.
 - `apu_mixer` checks how the sound channels are combined. We measure how loud the
   result is.
 - `instr_timing` measures how long each instruction takes.
+- `mmc3_test_2` and `mmc3_irq_tests` check when mapper 4 interrupts the CPU. The
+  versions of `apu_test`, `ppu_vbl_nmi` and `instr_test-v5` that put all their
+  programs into one cartridge check mapper 1.
 
 These do not pass yet, so the tests leave them out:
 
@@ -80,6 +83,7 @@ These do not pass yet, so the tests leave them out:
 | `cpu_interrupts_v2` | Checks the exact moment when an interrupt starts, for example right after `CLI` |
 | `sprdma_and_dmc_dma` | Copying sprites while a recorded sound plays takes 1 or 2 cycles too many or too few |
 | `dmc_dma_during_read4`, except `dma_2007_write` | Checks a bug in the real chip: recorded sounds can disturb reading a controller or `$2007` |
+| `mmc3_test_2` 6 and `mmc3_irq_tests` 5 | They expect a rarer version of the MMC3 chip, which interrupts at slightly different times. No emulated chip can pass both these and the ones above |
 
 The tests in `tests/end_to_end` use the emulator like a player does: they press
 buttons and compare the picture with one that we checked by eye. If a picture
@@ -99,7 +103,9 @@ under `tests/`.
 | `src/cartridge/ines_header` | Reads and checks the 16-byte header of a `.nes` file |
 | `src/cartridge/ines_loader` | Turns a `.nes` file into a cartridge |
 | `src/mapper/mapper` | What all cartridge circuits (mappers) have in common |
-| `src/mapper/nrom`, `uxrom`, `cnrom` | The three kinds of mapper we support |
+| `src/mapper/nrom`, `uxrom`, `cnrom`, `axrom` | Simple mappers that switch one thing at a time: numbers 0, 2, 3 and 7 |
+| `src/mapper/mmc1` | Mapper 1: switches the program, the tiles and the mirroring |
+| `src/mapper/mmc3` | Mapper 4: switches smaller pieces, and can interrupt the CPU at a chosen line |
 | `src/mapper/mapper_factory` | Picks the right mapper for a cartridge |
 | `src/console/console` | The whole NES: loads a game, connects the parts and runs them |
 | `src/console/clock`, `clocked_bus` | Keep the PPU and the APU in step with the CPU |

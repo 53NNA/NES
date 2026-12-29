@@ -175,3 +175,21 @@ cc_test(
         "@googletest//:gtest_main",
     ],
 )
+
+cc_test(
+    name = "mapper_roms_test",
+    size = "small",
+    srcs = ["mapper_roms_test.cpp"],
+    copts = NES_COPTS,
+    data = [
+        "@test_roms",
+        "@test_roms//:folder.txt",
+    ],
+    env = {"TEST_ROM_FOLDER_FILE": "$(rootpath @test_roms//:folder.txt)"},
+    shard_count = 4,  # run its tests in parallel
+    deps = [
+        ":rom_report",
+        ":screen_report",
+        "@googletest//:gtest_main",
+    ],
+)
