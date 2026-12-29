@@ -95,3 +95,15 @@ cc_test(
         "@googletest//:gtest_main",
     ],
 )
+
+cc_test(
+    name = "mmc3_test",
+    size = "small",
+    srcs = ["mmc3_test.cpp"],
+    copts = NES_COPTS,
+    deps = [
+        ":test_cartridge",
+        "//src/mapper:mmc3",
+        "@googletest//:gtest_main",
+    ],
+)

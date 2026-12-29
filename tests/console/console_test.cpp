@@ -16,6 +16,9 @@ constexpr uint16_t kProgram = 0x8000;
 constexpr uint16_t kNmiHandler = 0x9000;
 constexpr uint16_t kIrqHandler = 0xA000;
 
+// A made-up device on the IRQ wire. The console itself controls the real ones.
+constexpr IrqSource kTestDevice = static_cast<IrqSource>(1 << 7);
+
 // 32 KB of program ROM with `program` at $8000. Both interrupt handlers are RTI.
 std::vector<uint8_t> makePrgRom(const std::vector<uint8_t>& program) {
     std::vector<uint8_t> rom(32768, 0xEA);  // NOP everywhere else
@@ -132,7 +135,7 @@ TEST(Console, NmiRunsTheHandlerOnce) {
 
 TEST(Console, IrqWaitsUntilTheProgramAllowsIt) {
     Console console(makeCartridge({0xEA, 0x58}));  // NOP, CLI
-    console.interrupts().setIrq(IrqSource::Mapper, true);
+    console.interrupts().setIrq(kTestDevice, true);
 
     EXPECT_EQ(console.step(), 2);  // IRQs are off after a reset, so NOP runs.
     EXPECT_EQ(console.step(), 2);  // CLI
@@ -140,7 +143,7 @@ TEST(Console, IrqWaitsUntilTheProgramAllowsIt) {
     EXPECT_EQ(console.cpu().reg.pc, kIrqHandler);
 
     // The device lets go, so the program carries on after the handler.
-    console.interrupts().setIrq(IrqSource::Mapper, false);
+    console.interrupts().setIrq(kTestDevice, false);
     console.step();  // RTI
     console.step();  // NOP
     EXPECT_EQ(console.cpu().reg.pc, kProgram + 3);
@@ -149,7 +152,7 @@ TEST(Console, IrqWaitsUntilTheProgramAllowsIt) {
 TEST(Console, IrqRunsAgainIfTheDeviceDoesNotLetGo) {
     Console console(makeCartridge({}));
     console.cpu().reg.setFlag(kInterruptDisable, false);
-    console.interrupts().setIrq(IrqSource::Mapper, true);
+    console.interrupts().setIrq(kTestDevice, true);
     console.step();
     console.step();  // RTI
     EXPECT_EQ(console.cpu().reg.pc, kProgram);
@@ -160,7 +163,7 @@ TEST(Console, IrqRunsAgainIfTheDeviceDoesNotLetGo) {
 TEST(Console, NmiGoesFirstAndTheIrqIsNotLost) {
     Console console(makeCartridge({}));
     console.cpu().reg.setFlag(kInterruptDisable, false);
-    console.interrupts().setIrq(IrqSource::Mapper, true);
+    console.interrupts().setIrq(kTestDevice, true);
     console.interrupts().setNmi(true);
 
     console.step();

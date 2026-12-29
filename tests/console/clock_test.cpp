@@ -23,7 +23,7 @@ class ClockTest : public ::testing::Test {
     Ppu ppu{mapper};
     Apu apu;
     InterruptLines interrupts;
-    Clock clock{ppu, apu, interrupts};
+    Clock clock{ppu, apu, mapper, interrupts};
     FlatMemory memory;
     ClockedBus bus{memory, clock, apu.dmc()};
 };
@@ -78,7 +78,7 @@ TEST(ClockedBus, ReadingTheStatusCanCancelTheNmi) {
         Ppu ppu(mapper);
         Apu apu;
         InterruptLines interrupts;
-        Clock clock(ppu, apu, interrupts);
+        Clock clock(ppu, apu, mapper, interrupts);
         ClockedBus bus(ppu, clock, apu.dmc());
         ppu.write(0x2000, 0x80);
 

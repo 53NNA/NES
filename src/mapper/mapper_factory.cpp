@@ -7,6 +7,7 @@
 #include "src/mapper/axrom.h"
 #include "src/mapper/cnrom.h"
 #include "src/mapper/mmc1.h"
+#include "src/mapper/mmc3.h"
 #include "src/mapper/nrom.h"
 #include "src/mapper/uxrom.h"
 
@@ -20,6 +21,8 @@ std::unique_ptr<Mapper> createMapper(Cartridge cartridge) {
             return std::make_unique<Uxrom>(std::move(cartridge));
         case 3:
             return std::make_unique<Cnrom>(std::move(cartridge));
+        case 4:
+            return std::make_unique<Mmc3>(std::move(cartridge));
         case 7:
             return std::make_unique<Axrom>(std::move(cartridge));
         default:

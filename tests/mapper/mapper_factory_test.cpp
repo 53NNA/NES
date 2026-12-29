@@ -40,6 +40,16 @@ TEST(MapperFactory, CreatesMmc1) {
     EXPECT_EQ(mapper->mirroring(), Mirroring::Vertical);
 }
 
+TEST(MapperFactory, CreatesMmc3) {
+    Cartridge cartridge = makeCartridge(4, 1);
+    cartridge.mapperId = 4;
+    std::unique_ptr<Mapper> mapper = createMapper(cartridge);
+    mapper->write(0xA000, 0);
+    EXPECT_EQ(mapper->mirroring(), Mirroring::Vertical);
+    mapper->write(0xA000, 1);
+    EXPECT_EQ(mapper->mirroring(), Mirroring::Horizontal);
+}
+
 TEST(MapperFactory, CreatesAxrom) {
     Cartridge cartridge = makeCartridge(4, 1);
     cartridge.mapperId = 7;
@@ -49,7 +59,7 @@ TEST(MapperFactory, CreatesAxrom) {
 }
 
 TEST(MapperFactory, RejectsEveryOtherNumber) {
-    const std::set<int> kSupported = {0, 1, 2, 3, 7};
+    const std::set<int> kSupported = {0, 1, 2, 3, 4, 7};
     for (int mapperId = 0; mapperId < 256; mapperId++) {
         if (kSupported.count(mapperId) != 0) {
             continue;

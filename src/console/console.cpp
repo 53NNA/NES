@@ -28,7 +28,7 @@ Console::Console(Cartridge cartridge, const std::string& savePath)
       lastSavedRam_(mapper_->prgRam()),
       ppu_(*mapper_),
       ioRegisters_(controller1_, controller2_, oamDma_),
-      clock_(ppu_, apu_, interrupts_),
+      clock_(ppu_, apu_, *mapper_, interrupts_),
       clockedBus_(bus_, clock_, apu_.dmc()),
       cpu_(clockedBus_) {
     bus_.connectCartridge(mapper_.get());

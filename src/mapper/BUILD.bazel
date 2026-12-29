@@ -56,6 +56,14 @@ cc_library(
 )
 
 cc_library(
+    name = "mmc3",
+    srcs = ["mmc3.cpp"],
+    hdrs = ["mmc3.h"],
+    copts = NES_COPTS,
+    deps = [":mapper"],
+)
+
+cc_library(
     name = "mapper_factory",
     srcs = ["mapper_factory.cpp"],
     hdrs = ["mapper_factory.h"],
@@ -65,6 +73,7 @@ cc_library(
         ":cnrom",
         ":mapper",
         ":mmc1",
+        ":mmc3",
         ":nrom",
         ":uxrom",
         "//src/cartridge:cartridge",
