@@ -17,6 +17,7 @@ cc_library(
     copts = NES_COPTS,
     deps = [
         ":interrupt_lines",
+        "//src/apu",
         "//src/ppu",
     ],
 )
@@ -28,6 +29,7 @@ cc_library(
     copts = NES_COPTS,
     deps = [
         ":clock",
+        "//src/apu:dmc",
         "//src/memory:bus",
     ],
 )
@@ -41,6 +43,7 @@ cc_library(
         ":clock",
         ":clocked_bus",
         ":interrupt_lines",
+        "//src/apu",
         "//src/cartridge",
         "//src/cartridge:ines_loader",
         "//src/cpu",

@@ -55,12 +55,25 @@ cc_test(
     srcs = ["clock_test.cpp"],
     copts = NES_COPTS,
     deps = [
+        "//src/apu",
         "//src/console:clock",
         "//src/console:clocked_bus",
         "//src/console:interrupt_lines",
         "//src/mapper:nrom",
         "//src/memory:flat_memory",
         "//src/ppu",
+        "//tests/mapper:test_cartridge",
+        "@googletest//:gtest_main",
+    ],
+)
+
+cc_test(
+    name = "console_sound_test",
+    size = "small",
+    srcs = ["console_sound_test.cpp"],
+    copts = NES_COPTS,
+    deps = [
+        "//src/console",
         "//tests/mapper:test_cartridge",
         "@googletest//:gtest_main",
     ],

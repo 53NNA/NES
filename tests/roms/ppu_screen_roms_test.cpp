@@ -4,40 +4,11 @@
 
 #include <string>
 
-#include "src/console/console.h"
-#include "tests/roms/screen_text.h"
-#include "tests/roms/test_rom_path.h"
+#include "tests/roms/screen_report.h"
 
 namespace {
 
-constexpr int kTimeLimit = 30 * 60;  // in frames
-
-bool contains(const std::string& text, const std::string& part) {
-    return text.find(part) != std::string::npos;
-}
-
-// Runs a ROM until it shows `passed` or `failed`, and checks which one it is.
-void expectOnScreen(const std::string& name, const std::string& passed, const std::string& failed) {
-    Console console(testRomPath(name), ::testing::TempDir());
-    for (int frame = 0; frame < kTimeLimit; frame++) {
-        console.runFrame();
-        std::string text = screenText(console);
-        if (contains(text, passed) || contains(text, failed)) {
-            break;
-        }
-    }
-    // It may still be writing, so give it a moment.
-    for (int frame = 0; frame < 30; frame++) {
-        console.runFrame();
-    }
-    std::string text = screenText(console);
-    EXPECT_TRUE(contains(text, passed)) << name << " says:\n" << text;
-}
-
 void expectPassed(const std::string& name) { expectOnScreen(name, "PASSED", "FAILED"); }
-
-// These show a number: $01 for success, or the number of the problem.
-void expectResult1(const std::string& name) { expectOnScreen(name, "$01", "$"); }
 
 }  // namespace
 

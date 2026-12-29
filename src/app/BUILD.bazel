@@ -20,6 +20,7 @@ cc_library(
     deps = [
         ":frame_timer",
         ":keyboard",
+        ":speaker",
         ":window",
         "//src/console",
         "//src/save:save_file",
@@ -34,6 +35,17 @@ cc_library(
     copts = NES_COPTS,
     deps = [
         "//src/io:controller",
+        "@sdl2",
+    ],
+)
+
+cc_library(
+    name = "speaker",
+    srcs = ["speaker.cpp"],
+    hdrs = ["speaker.h"],
+    copts = NES_COPTS,
+    deps = [
+        "//src/apu:sampler",
         "@sdl2",
     ],
 )

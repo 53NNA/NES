@@ -5,10 +5,11 @@
 #include <string>
 
 #include "src/app/frame_timer.h"
+#include "src/app/speaker.h"
 #include "src/app/window.h"
 #include "src/console/console.h"
 
-// The program that the player sees: a console, a window and the keyboard.
+// The program that the player sees: a console, a window, a speaker and the keyboard.
 class App {
   public:
     App(const std::string& romPath, const std::string& saveFolder);
@@ -22,6 +23,7 @@ class App {
 
     // For tests
     Console& console();
+    const Speaker& speaker() const;
 
   private:
     void handleKey(const SDL_KeyboardEvent& event);
@@ -30,6 +32,7 @@ class App {
     // The console comes first: if the game cannot be loaded, no window opens.
     Console console_;
     Window window_;
+    Speaker speaker_;
     FrameTimer timer_;
     bool quit_ = false;
     int framesUntilSave_;

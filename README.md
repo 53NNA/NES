@@ -33,7 +33,7 @@ The first build takes a minute or so because it includes SDL 2, the library that
 opens the window. You don't need to install it.
 
 Games that use mapper 0, 2 or 3 can run. If a game needs another one, the
-emulator says so. There is no sound yet.
+emulator says so.
 
 If the cartridge had a battery, the game is saved every few seconds and when you
 quit: `roms/game.nes` saves to `saves/game.sav`. Two games with the same file
@@ -64,6 +64,10 @@ are not stored in this repo.
   button.
 - `blargg_ppu_tests`, `ppu_vbl_nmi`, `sprite_hit_tests`, `sprite_overflow_tests`,
   `oam_read`, `oam_stress` and `ppu_open_bus` check the graphics chip.
+- `apu_test`, `apu_reset` and `blargg_apu` check the timing of the sound chip.
+- `apu_mixer` checks how the sound channels are combined. We measure how loud the
+  result is.
+- `instr_timing` measures how long each instruction takes.
 
 These do not pass yet, so the tests leave them out:
 
@@ -73,7 +77,9 @@ These do not pass yet, so the tests leave them out:
 | `ppu_read_buffer` | Needs the extra bus reads that some instructions make |
 | `power_up_palette` | Expects the colors that were in one particular NES when it was switched on |
 | `instr_misc` 03 and 04 | Need the extra bus accesses that some instructions make |
-| `instr_timing` | Needs the sound chip |
+| `cpu_interrupts_v2` | Checks the exact moment when an interrupt starts, for example right after `CLI` |
+| `sprdma_and_dmc_dma` | Copying sprites while a recorded sound plays takes 1 or 2 cycles too many or too few |
+| `dmc_dma_during_read4`, except `dma_2007_write` | Checks a bug in the real chip: recorded sounds can disturb reading a controller or `$2007` |
 
 The tests in `tests/end_to_end` use the emulator like a player does: they press
 buttons and compare the picture with one that we checked by eye. If a picture
@@ -96,10 +102,11 @@ under `tests/`.
 | `src/mapper/nrom`, `uxrom`, `cnrom` | The three kinds of mapper we support |
 | `src/mapper/mapper_factory` | Picks the right mapper for a cartridge |
 | `src/console/console` | The whole NES: loads a game, connects the parts and runs them |
-| `src/console/clock`, `clocked_bus` | Keep the PPU in step with the CPU |
+| `src/console/clock`, `clocked_bus` | Keep the PPU and the APU in step with the CPU |
 | `src/console/interrupt_lines` | The NMI and IRQ wires into the CPU |
-| `src/app/main`, `app` | The program you run: connects the console, the window and the keyboard |
+| `src/app/main`, `app` | The program you run: connects the console, the window, the speaker and the keyboard |
 | `src/app/window` | Shows the picture with SDL 2 |
+| `src/app/speaker` | Plays the sound with SDL 2 |
 | `src/app/keyboard` | Which key is which button |
 | `src/app/frame_timer` | Keeps the game at the speed of a real NES |
 | `src/save/save_file` | Reads and writes save files |
@@ -112,6 +119,12 @@ under `tests/`.
 | `src/ppu/scroll_registers` | The position in the background, for scrolling |
 | `src/ppu/sprite_memory` | The list of 64 sprites |
 | `src/ppu/open_bus` | Values left over on the PPU's wires |
+| `src/apu/apu` | The sound chip (APU) and its registers |
+| `src/apu/pulse`, `triangle`, `noise`, `dmc` | Its 5 channels (there are two pulse channels) |
+| `src/apu/length_counter`, `envelope`, `sweep` | Change a channel's length, volume and pitch |
+| `src/apu/frame_counter` | Tells the channels when to change, and can interrupt the CPU |
+| `src/apu/mixer` | Combines the channels into one sound |
+| `src/apu/sampler` | Turns that into the samples that a computer plays |
 | `src/io/io_registers` | The registers at `$4000-$4017`: sound chip, controllers, DMA |
 | `src/io/controller` | A controller, which reports its 8 buttons one at a time |
 | `src/io/oam_dma` | Copies sprite data while the CPU is paused |
@@ -123,6 +136,6 @@ under `tests/`.
 | `src/cpu/instructions.cpp` | What each instruction does |
 
 The CPU runs one whole instruction at a time and reports how many cycles it
-took. It does not copy every bus access a real chip makes along the way.
-Still, the PPU moves on with every byte that the CPU reads or writes, so games
-see its status at the right moment.
+took. It does not copy every bus access a real chip makes along the way. Still,
+the other chips move on with every byte that the CPU reads or writes, so games
+see their status at the right moment.
