@@ -38,6 +38,7 @@ bool App::runFrame() {
 
     console_.runFrame();
     window_.show(console_.frame());
+    speaker_.play(console_.takeSamples());
     saveNowAndThen();
     return true;
 }
@@ -71,3 +72,5 @@ void App::saveNowAndThen() {
 }
 
 Console& App::console() { return console_; }
+
+const Speaker& App::speaker() const { return speaker_; }

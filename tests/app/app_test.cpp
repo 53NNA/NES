@@ -64,6 +64,12 @@ TEST_F(AppTest, RResetsTheGame) {
     EXPECT_FALSE(shows("OK Branch tests")) << text();
 }
 
+TEST_F(AppTest, SendsTheSoundToTheSpeaker) {
+    runFrames(5);
+    EXPECT_GT(app.speaker().queuedSamples(), 0);
+    EXPECT_TRUE(app.console().takeSamples().empty());
+}
+
 TEST_F(AppTest, EscapeQuits) {
     runFrames(10);
     sendKey(SDLK_ESCAPE, true);

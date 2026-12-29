@@ -33,6 +33,7 @@ cc_test(
         "@test_roms//:folder.txt",
     ],
     env = {
+        "SDL_AUDIODRIVER": "dummy",
         "SDL_VIDEODRIVER": "dummy",
         "TEST_ROM_FOLDER_FILE": "$(rootpath @test_roms//:folder.txt)",
     },
@@ -54,6 +55,19 @@ cc_test(
         "//src/app:window",
         "//src/ppu:colors",
         "//src/ppu:frame",
+        "@googletest//:gtest_main",
+        "@sdl2",
+    ],
+)
+
+cc_test(
+    name = "speaker_test",
+    size = "small",
+    srcs = ["speaker_test.cpp"],
+    copts = NES_COPTS,
+    deps = [
+        "//src/app:speaker",
+        "//src/apu:sampler",
         "@googletest//:gtest_main",
         "@sdl2",
     ],
