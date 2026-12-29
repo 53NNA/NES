@@ -20,7 +20,7 @@ cc_test(
     deps = [
         "//src/io:oam_dma",
         "//src/memory:nes_bus",
-        "//src/ppu:mock_ppu",
+        "//tests/ppu:mock_ppu",
         "@googletest//:gtest_main",
     ],
 )

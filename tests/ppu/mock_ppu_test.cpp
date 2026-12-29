@@ -1,4 +1,4 @@
-#include "src/ppu/mock_ppu.h"
+#include "tests/ppu/mock_ppu.h"
 
 #include <gtest/gtest.h>
 

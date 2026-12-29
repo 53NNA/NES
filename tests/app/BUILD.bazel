@@ -1,0 +1,60 @@
+load("@rules_cc//cc:defs.bzl", "cc_test")
+load("//:copts.bzl", "NES_COPTS")
+
+cc_test(
+    name = "keyboard_test",
+    size = "small",
+    srcs = ["keyboard_test.cpp"],
+    copts = NES_COPTS,
+    deps = [
+        "//src/app:keyboard",
+        "@googletest//:gtest_main",
+    ],
+)
+
+cc_test(
+    name = "frame_timer_test",
+    size = "small",
+    srcs = ["frame_timer_test.cpp"],
+    copts = NES_COPTS,
+    deps = [
+        "//src/app:frame_timer",
+        "@googletest//:gtest_main",
+    ],
+)
+
+cc_test(
+    name = "app_test",
+    size = "small",
+    srcs = ["app_test.cpp"],
+    copts = NES_COPTS,
+    data = [
+        "@test_roms",
+        "@test_roms//:folder.txt",
+    ],
+    env = {
+        "SDL_VIDEODRIVER": "dummy",
+        "TEST_ROM_FOLDER_FILE": "$(rootpath @test_roms//:folder.txt)",
+    },
+    deps = [
+        "//src/app",
+        "//tests/roms:screen_text",
+        "//tests/roms:test_rom_path",
+        "@googletest//:gtest_main",
+    ],
+)
+
+cc_test(
+    name = "window_test",
+    size = "small",
+    srcs = ["window_test.cpp"],
+    copts = NES_COPTS,
+    env = {"SDL_VIDEODRIVER": "dummy"},
+    deps = [
+        "//src/app:window",
+        "//src/ppu:colors",
+        "//src/ppu:frame",
+        "@googletest//:gtest_main",
+        "@sdl2",
+    ],
+)

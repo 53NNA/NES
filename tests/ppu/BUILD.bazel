@@ -1,5 +1,15 @@
-load("@rules_cc//cc:defs.bzl", "cc_test")
+load("@rules_cc//cc:defs.bzl", "cc_library", "cc_test")
 load("//:copts.bzl", "NES_COPTS")
+
+cc_library(
+    name = "mock_ppu",
+    testonly = True,
+    srcs = ["mock_ppu.cpp"],
+    hdrs = ["mock_ppu.h"],
+    copts = NES_COPTS,
+    visibility = ["//tests:__subpackages__"],
+    deps = ["//src/memory:bus"],
+)
 
 cc_test(
     name = "mock_ppu_test",
@@ -7,7 +17,147 @@ cc_test(
     srcs = ["mock_ppu_test.cpp"],
     copts = NES_COPTS,
     deps = [
-        "//src/ppu:mock_ppu",
+        ":mock_ppu",
+        "@googletest//:gtest_main",
+    ],
+)
+
+cc_test(
+    name = "ppu_memory_test",
+    size = "small",
+    srcs = ["ppu_memory_test.cpp"],
+    copts = NES_COPTS,
+    deps = [
+        "//src/mapper:nrom",
+        "//src/ppu:ppu_memory",
+        "//tests/mapper:test_cartridge",
+        "@googletest//:gtest_main",
+    ],
+)
+
+cc_test(
+    name = "scroll_registers_test",
+    size = "small",
+    srcs = ["scroll_registers_test.cpp"],
+    copts = NES_COPTS,
+    deps = [
+        "//src/ppu:scroll_registers",
+        "@googletest//:gtest_main",
+    ],
+)
+
+cc_test(
+    name = "sprite_memory_test",
+    size = "small",
+    srcs = ["sprite_memory_test.cpp"],
+    copts = NES_COPTS,
+    deps = [
+        "//src/ppu:sprite_memory",
+        "@googletest//:gtest_main",
+    ],
+)
+
+cc_test(
+    name = "open_bus_test",
+    size = "small",
+    srcs = ["open_bus_test.cpp"],
+    copts = NES_COPTS,
+    deps = [
+        "//src/ppu:open_bus",
+        "@googletest//:gtest_main",
+    ],
+)
+
+cc_test(
+    name = "ppu_registers_test",
+    size = "small",
+    srcs = ["ppu_registers_test.cpp"],
+    copts = NES_COPTS,
+    deps = [
+        "//src/mapper:nrom",
+        "//src/ppu",
+        "//tests/mapper:test_cartridge",
+        "@googletest//:gtest_main",
+    ],
+)
+
+cc_test(
+    name = "ppu_timing_test",
+    size = "small",
+    srcs = ["ppu_timing_test.cpp"],
+    copts = NES_COPTS,
+    deps = [
+        "//src/ppu:ppu_timing",
+        "@googletest//:gtest_main",
+    ],
+)
+
+cc_test(
+    name = "ppu_vertical_blank_test",
+    size = "small",
+    srcs = ["ppu_vertical_blank_test.cpp"],
+    copts = NES_COPTS,
+    deps = [
+        "//src/mapper:nrom",
+        "//src/ppu",
+        "//tests/mapper:test_cartridge",
+        "@googletest//:gtest_main",
+    ],
+)
+
+cc_library(
+    name = "ppu_drawing_fixture",
+    testonly = True,
+    hdrs = ["ppu_drawing_fixture.h"],
+    copts = NES_COPTS,
+    deps = [
+        "//src/mapper:nrom",
+        "//src/ppu",
+        "//tests/mapper:test_cartridge",
+        "@googletest//:gtest",
+    ],
+)
+
+cc_test(
+    name = "colors_test",
+    size = "small",
+    srcs = ["colors_test.cpp"],
+    copts = NES_COPTS,
+    deps = [
+        "//src/ppu:colors",
+        "@googletest//:gtest_main",
+    ],
+)
+
+cc_test(
+    name = "ppu_background_test",
+    size = "small",
+    srcs = ["ppu_background_test.cpp"],
+    copts = NES_COPTS,
+    deps = [
+        ":ppu_drawing_fixture",
+        "@googletest//:gtest_main",
+    ],
+)
+
+cc_test(
+    name = "ppu_sprites_test",
+    size = "small",
+    srcs = ["ppu_sprites_test.cpp"],
+    copts = NES_COPTS,
+    deps = [
+        ":ppu_drawing_fixture",
+        "@googletest//:gtest_main",
+    ],
+)
+
+cc_test(
+    name = "sprite_zero_hit_test",
+    size = "small",
+    srcs = ["sprite_zero_hit_test.cpp"],
+    copts = NES_COPTS,
+    deps = [
+        ":ppu_drawing_fixture",
         "@googletest//:gtest_main",
     ],
 )

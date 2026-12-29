@@ -6,6 +6,7 @@ cc_library(
     testonly = True,
     hdrs = ["test_cartridge.h"],
     copts = NES_COPTS,
+    visibility = ["//tests:__subpackages__"],
     deps = ["//src/cartridge:cartridge"],
 )
 

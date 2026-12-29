@@ -23,12 +23,15 @@ constexpr uint16_t kUndocumentedResult = 0x0003;
 
 constexpr int kInstructions = 8991;
 
-// Describes the CPU in the same words as the log: "C000 A:00 X:00 ... CYC:7".
+// Describes the console in the same words as the log:
+// "C000 A:00 X:00 Y:00 P:24 SP:FD PPU:  0, 21 CYC:7"
 std::string describe(Console& console) {
     const Registers& reg = console.cpu().reg;
-    char text[80];
-    std::snprintf(text, sizeof(text), "%04X A:%02X X:%02X Y:%02X P:%02X SP:%02X CYC:%llu", reg.pc,
-                  reg.a, reg.x, reg.y, reg.status, reg.sp,
+    const PpuTiming& timing = console.ppu().timing();
+    char text[100];
+    std::snprintf(text, sizeof(text),
+                  "%04X A:%02X X:%02X Y:%02X P:%02X SP:%02X PPU:%3d,%3d CYC:%llu", reg.pc, reg.a,
+                  reg.x, reg.y, reg.status, reg.sp, timing.scanline(), timing.dot(),
                   static_cast<unsigned long long>(console.cpuCycles()));
     return text;
 }
@@ -37,12 +40,10 @@ std::string describe(Console& console) {
 // C000  4C F5 C5  JMP $C5F5      A:00 X:00 Y:00 P:24 SP:FD PPU:  0, 21 CYC:7
 std::string expectedState(const std::string& line) {
     size_t registers = line.find("A:");
-    size_t ppu = line.find("PPU:");
-    size_t cycles = line.find("CYC:");
-    if (registers == std::string::npos || ppu == std::string::npos || cycles == std::string::npos) {
+    if (registers == std::string::npos) {
         return "a line we do not understand: " + line;
     }
-    return line.substr(0, 4) + " " + line.substr(registers, ppu - registers) + line.substr(cycles);
+    return line.substr(0, 4) + " " + line.substr(registers);
 }
 
 }  // namespace

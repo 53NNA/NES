@@ -22,6 +22,9 @@ class InterruptLines {
 
     void setIrq(IrqSource source, bool on);
 
+    // Is there an NMI that has not been taken yet?
+    bool nmiPending() const;
+
     // Was NMI switched on since the last call? Each switch-on counts once.
     bool takeNmi();
 

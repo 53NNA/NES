@@ -1,0 +1,58 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary", "cc_library")
+load("//:copts.bzl", "NES_COPTS")
+
+package(default_visibility = ["//visibility:public"])
+
+# This folder is the only one that uses SDL.
+
+cc_binary(
+    name = "nes",
+    srcs = ["main.cpp"],
+    copts = NES_COPTS,
+    deps = [":app"],
+)
+
+cc_library(
+    name = "app",
+    srcs = ["app.cpp"],
+    hdrs = ["app.h"],
+    copts = NES_COPTS,
+    deps = [
+        ":frame_timer",
+        ":keyboard",
+        ":window",
+        "//src/console",
+        "//src/save:save_file",
+        "@sdl2",
+    ],
+)
+
+cc_library(
+    name = "keyboard",
+    srcs = ["keyboard.cpp"],
+    hdrs = ["keyboard.h"],
+    copts = NES_COPTS,
+    deps = [
+        "//src/io:controller",
+        "@sdl2",
+    ],
+)
+
+cc_library(
+    name = "window",
+    srcs = ["window.cpp"],
+    hdrs = ["window.h"],
+    copts = NES_COPTS,
+    deps = [
+        "//src/ppu:colors",
+        "//src/ppu:frame",
+        "@sdl2",
+    ],
+)
+
+cc_library(
+    name = "frame_timer",
+    srcs = ["frame_timer.cpp"],
+    hdrs = ["frame_timer.h"],
+    copts = NES_COPTS,
+)

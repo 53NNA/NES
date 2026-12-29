@@ -11,20 +11,34 @@ brew install bazelisk      # provides the `bazel` command
 scripts/setup.sh           # turns on formatting at commit time (once per clone)
 ```
 
-## Games and saves
+## Playing a game
 
+Put your `.nes` files in `roms/`, then:
+
+```sh
+bazel run -c opt //src/app:nes -- roms/game.nes
 ```
-roms/     put your .nes files here
-saves/    save files appear here: roms/zelda.nes saves to saves/zelda.sav
-```
 
-Git ignores what is inside both folders. Only games whose cartridge had a
-battery get a save file. Two games with the same file name would share one, so
-give them different names. To start a game from the beginning, delete its `.sav`
-file.
+| Key | Button |
+|---|---|
+| Arrow keys | Up, Down, Left, Right |
+| X | A |
+| Z | B |
+| Enter | Start |
+| Right Shift | Select |
+| R | Reset the console |
+| Escape | Quit |
 
-Create a console with `Console console("roms/zelda.nes", "saves");`. It loads the
-save by itself, and saves when it is destroyed or when you call `saveGame()`.
+The first build takes a minute or so because it includes SDL 2, the library that
+opens the window. You don't need to install it.
+
+Games that use mapper 0, 2 or 3 can run. If a game needs another one, the
+emulator says so. There is no sound yet.
+
+If the cartridge had a battery, the game is saved every few seconds and when you
+quit: `roms/game.nes` saves to `saves/game.sav`. Two games with the same file
+name would share a save, so give them different names. To start from the
+beginning, delete the `.sav` file. Git ignores what is inside both folders.
 
 ## Everyday commands
 
@@ -48,9 +62,22 @@ are not stored in this repo.
 - `instr_test-v5` tries every kind of instruction with many different inputs.
 - `instr_misc` and `cpu_reset` check addresses that wrap around and the reset
   button.
+- `blargg_ppu_tests`, `ppu_vbl_nmi`, `sprite_hit_tests`, `sprite_overflow_tests`,
+  `oam_read`, `oam_stress` and `ppu_open_bus` check the graphics chip.
 
-Some other CPU test ROMs need a real graphics or sound chip, or every bus access
-to be exact, so we cannot use them yet.
+These do not pass yet, so the tests leave them out:
+
+| ROM | Why |
+|---|---|
+| `sprite_overflow_tests` 3 and 4 | They check the exact moment of sprite overflow, and a bug in the real chip |
+| `ppu_read_buffer` | Needs the extra bus reads that some instructions make |
+| `power_up_palette` | Expects the colors that were in one particular NES when it was switched on |
+| `instr_misc` 03 and 04 | Need the extra bus accesses that some instructions make |
+| `instr_timing` | Needs the sound chip |
+
+The tests in `tests/end_to_end` use the emulator like a player does: they press
+buttons and compare the picture with one that we checked by eye. If a picture
+changes, the test saves it as an image in `bazel-testlogs/tests/end_to_end`.
 
 ## How the code is laid out
 
@@ -69,9 +96,22 @@ under `tests/`.
 | `src/mapper/nrom`, `uxrom`, `cnrom` | The three kinds of mapper we support |
 | `src/mapper/mapper_factory` | Picks the right mapper for a cartridge |
 | `src/console/console` | The whole NES: loads a game, connects the parts and runs them |
+| `src/console/clock`, `clocked_bus` | Keep the PPU in step with the CPU |
 | `src/console/interrupt_lines` | The NMI and IRQ wires into the CPU |
+| `src/app/main`, `app` | The program you run: connects the console, the window and the keyboard |
+| `src/app/window` | Shows the picture with SDL 2 |
+| `src/app/keyboard` | Which key is which button |
+| `src/app/frame_timer` | Keeps the game at the speed of a real NES |
 | `src/save/save_file` | Reads and writes save files |
-| `src/ppu/mock_ppu` | Stand-in for the graphics chip: no picture, but sprite memory works |
+| `src/ppu/ppu` | The graphics chip (PPU) and its registers at `$2000-$2007` |
+| `src/ppu/ppu_memory` | What the PPU sees: tiles, nametables with mirroring, palettes |
+| `src/ppu/background` | Fetches the background's tiles and draws their pixels |
+| `src/ppu/sprites` | Picks the sprites for each line and draws their pixels |
+| `src/ppu/frame`, `colors` | A finished picture, and its colors in RGB |
+| `src/ppu/ppu_timing` | Which line and dot of the picture the PPU is at |
+| `src/ppu/scroll_registers` | The position in the background, for scrolling |
+| `src/ppu/sprite_memory` | The list of 64 sprites |
+| `src/ppu/open_bus` | Values left over on the PPU's wires |
 | `src/io/io_registers` | The registers at `$4000-$4017`: sound chip, controllers, DMA |
 | `src/io/controller` | A controller, which reports its 8 buttons one at a time |
 | `src/io/oam_dma` | Copies sprite data while the CPU is paused |
@@ -84,6 +124,5 @@ under `tests/`.
 
 The CPU runs one whole instruction at a time and reports how many cycles it
 took. It does not copy every bus access a real chip makes along the way.
-Programs in `.nes` files can run if they use mapper 0, 2 or 3, but games are not
-playable yet: graphics and sound are not implemented, and nothing connects a
-keyboard to the controllers.
+Still, the PPU moves on with every byte that the CPU reads or writes, so games
+see its status at the right moment.

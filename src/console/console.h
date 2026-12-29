@@ -6,6 +6,8 @@
 #include <vector>
 
 #include "src/cartridge/cartridge.h"
+#include "src/console/clock.h"
+#include "src/console/clocked_bus.h"
 #include "src/console/interrupt_lines.h"
 #include "src/cpu/cpu.h"
 #include "src/io/controller.h"
@@ -13,7 +15,8 @@
 #include "src/io/oam_dma.h"
 #include "src/mapper/mapper.h"
 #include "src/memory/nes_bus.h"
-#include "src/ppu/mock_ppu.h"
+#include "src/ppu/frame.h"
+#include "src/ppu/ppu.h"
 
 // A whole NES with a cartridge in it, switched on and ready to run.
 //
@@ -46,6 +49,12 @@ class Console {
     // many CPU cycles that took.
     int step();
 
+    // Runs until the next picture is complete.
+    void runFrame();
+
+    // The latest picture. Look at it right after runFrame().
+    const Frame& frame() const;
+
     // Writes the save file now, if this game has one and its memory changed. Call
     // this now and then, so that a crash does not lose everything. Throws
     // SaveFileError if it fails.
@@ -58,30 +67,28 @@ class Console {
     Controller& controller1();
     Controller& controller2();
 
-    // Direct access to the parts, for tests and debugging tools. Reading from
-    // the bus can have side effects, just as it does for the CPU.
+    // Direct access to the parts, for tests and debugging tools. Using the bus
+    // takes no time here, but it can have side effects, just as for the CPU.
     Cpu& cpu();
     NesBus& bus();
-    MockPpu& ppu();
+    Ppu& ppu();
     InterruptLines& interrupts();
 
   private:
     // Returns the cycles used, or 0 if there was no interrupt to handle.
     int handleInterrupt();
 
-    // Every cycle that passes goes through here.
-    void advance(int cycles);
-
     std::string savePath_;  // empty if this game does not save
     std::unique_ptr<Mapper> mapper_;
     std::vector<uint8_t> lastSavedRam_;
     NesBus bus_;
-    MockPpu ppu_;  // to be replaced by a real PPU
+    Ppu ppu_;
     OamDma oamDma_;
     Controller controller1_;
     Controller controller2_;
     IoRegisters ioRegisters_;
     InterruptLines interrupts_;
+    Clock clock_;
+    ClockedBus clockedBus_;  // what the CPU is connected to
     Cpu cpu_;
-    uint64_t cpuCycles_ = 0;
 };

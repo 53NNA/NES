@@ -1,0 +1,35 @@
+#pragma once
+
+#include <array>
+#include <cstdint>
+
+#include "src/mapper/mapper.h"
+
+// What the graphics chip (PPU) sees on its own bus, which is separate from the
+// CPU's:
+//
+//   $0000-$1FFF  pattern tables: the shapes of tiles, stored in the cartridge
+//   $2000-$2FFF  4 nametables: which tile goes where on each background screen
+//   $3000-$3EFF  the nametables again
+//   $3F00-$3F1F  palettes: 4 for the background, then 4 for sprites
+//   $3F20-$3FFF  the palettes again, over and over
+//
+// The PPU has room for 4 nametables but the console only has memory for 2. The
+// cartridge decides which ones share memory (see Mirroring).
+class PpuMemory {
+  public:
+    // The mapper must outlive this object.
+    explicit PpuMemory(Mapper& mapper);
+
+    // Only the lowest 14 bits of an address count, as on the real chip.
+    uint8_t read(uint16_t address) const;
+    void write(uint16_t address, uint8_t value);
+
+  private:
+    size_t nametableIndex(uint16_t address) const;
+
+    Mapper& mapper_;
+    // 4 KB is enough for four-screen cartridges, which add 2 KB of their own.
+    std::array<uint8_t, 4096> nametables_{};
+    std::array<uint8_t, 32> palettes_{};
+};

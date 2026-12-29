@@ -4,9 +4,92 @@ load("//:copts.bzl", "NES_COPTS")
 package(default_visibility = ["//visibility:public"])
 
 cc_library(
-    name = "mock_ppu",
-    srcs = ["mock_ppu.cpp"],
-    hdrs = ["mock_ppu.h"],
+    name = "ppu_memory",
+    srcs = ["ppu_memory.cpp"],
+    hdrs = ["ppu_memory.h"],
     copts = NES_COPTS,
-    deps = ["//src/memory:bus"],
+    deps = ["//src/mapper"],
+)
+
+cc_library(
+    name = "scroll_registers",
+    srcs = ["scroll_registers.cpp"],
+    hdrs = ["scroll_registers.h"],
+    copts = NES_COPTS,
+)
+
+cc_library(
+    name = "sprite_memory",
+    srcs = ["sprite_memory.cpp"],
+    hdrs = ["sprite_memory.h"],
+    copts = NES_COPTS,
+)
+
+cc_library(
+    name = "open_bus",
+    srcs = ["open_bus.cpp"],
+    hdrs = ["open_bus.h"],
+    copts = NES_COPTS,
+)
+
+cc_library(
+    name = "ppu",
+    srcs = ["ppu.cpp"],
+    hdrs = ["ppu.h"],
+    copts = NES_COPTS,
+    deps = [
+        ":background",
+        ":frame",
+        ":open_bus",
+        ":ppu_memory",
+        ":ppu_timing",
+        ":scroll_registers",
+        ":sprite_memory",
+        ":sprites",
+        "//src/mapper",
+        "//src/memory:bus",
+    ],
+)
+
+cc_library(
+    name = "ppu_timing",
+    srcs = ["ppu_timing.cpp"],
+    hdrs = ["ppu_timing.h"],
+    copts = NES_COPTS,
+)
+
+cc_library(
+    name = "frame",
+    srcs = ["frame.cpp"],
+    hdrs = ["frame.h"],
+    copts = NES_COPTS,
+)
+
+cc_library(
+    name = "colors",
+    srcs = ["colors.cpp"],
+    hdrs = ["colors.h"],
+    copts = NES_COPTS,
+)
+
+cc_library(
+    name = "background",
+    srcs = ["background.cpp"],
+    hdrs = ["background.h"],
+    copts = NES_COPTS,
+    deps = [
+        ":ppu_memory",
+        ":scroll_registers",
+    ],
+)
+
+cc_library(
+    name = "sprites",
+    srcs = ["sprites.cpp"],
+    hdrs = ["sprites.h"],
+    copts = NES_COPTS,
+    deps = [
+        ":ppu_memory",
+        ":sprite_memory",
+    ],
 )

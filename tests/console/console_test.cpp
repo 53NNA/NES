@@ -39,6 +39,18 @@ Cartridge makeCartridge(const std::vector<uint8_t>& program) {
     return cartridge;
 }
 
+// Test data for sprite memory, which has no room for bits 2-4 of the third byte
+// of each sprite.
+uint8_t spriteByte(int i) { return i % 4 == 2 ? i & 0xE3 : i; }
+
+std::array<uint8_t, 256> spriteBytes(Console& console) {
+    std::array<uint8_t, 256> bytes;
+    for (int i = 0; i < 256; i++) {
+        bytes[i] = console.ppu().spriteMemory().at(i);
+    }
+    return bytes;
+}
+
 }  // namespace
 
 TEST(Console, StartsAtTheResetAddress) {
@@ -114,7 +126,7 @@ TEST(Console, NmiRunsTheHandlerOnce) {
 
     console.step();  // RTI
     EXPECT_EQ(console.cpu().reg.pc, kProgram);
-    console.step();  // The line is still on, but it does not fire again.
+    console.step();  // It does not fire again.
     EXPECT_EQ(console.cpu().reg.pc, kProgram + 1);
 }
 
@@ -169,20 +181,20 @@ TEST(Console, DmaCopiesSpritesAndPausesTheCpu) {
     }));
     std::array<uint8_t, 256> sprites;
     for (int i = 0; i < 256; i++) {
-        sprites[i] = i;
-        console.bus().write(0x0200 + i, i);
+        sprites[i] = spriteByte(i);
+        console.bus().write(0x0200 + i, spriteByte(i));
     }
 
     console.step();
     // Reset 7, LDA 2 and STA 4 make 13. That is odd, so the DMA takes 514.
     EXPECT_EQ(console.step(), 4 + 514);
     EXPECT_EQ(console.cpuCycles(), 13u + 514u);
-    EXPECT_EQ(console.ppu().spriteMemory(), sprites);
+    EXPECT_EQ(spriteBytes(console), sprites);
 
     // The copy happens only once, so later changes to RAM do not show up.
     console.bus().write(0x0200, 0x99);
     EXPECT_EQ(console.step(), 2);
-    EXPECT_EQ(console.ppu().spriteMemory(), sprites);
+    EXPECT_EQ(spriteBytes(console), sprites);
 }
 
 TEST(Console, DmaStartsAtTheChosenPlaceInSpriteMemory) {
@@ -199,14 +211,14 @@ TEST(Console, DmaStartsAtTheChosenPlaceInSpriteMemory) {
         0x40,  // STA $4014
     }));
     for (int i = 0; i < 256; i++) {
-        console.bus().write(0x0200 + i, i);
+        console.bus().write(0x0200 + i, spriteByte(i));
     }
     for (int i = 0; i < 4; i++) {
         console.step();
     }
     for (int i = 0; i < 256; i++) {
         int position = (0x10 + i) % 256;  // It wraps at the end.
-        ASSERT_EQ(console.ppu().spriteMemory()[position], i) << "position " << position;
+        ASSERT_EQ(spriteBytes(console)[position], spriteByte(i)) << "position " << position;
     }
 }
 
@@ -219,15 +231,40 @@ TEST(Console, ProgramWaitsForVerticalBlank) {
         0x10,
         0xFB,  //       BPL wait   loop while bit 7 is 0
     }));
-    for (int i = 0; i < 10; i++) {
+    while (console.cpu().reg.pc != kProgram + 5) {
         console.step();
+        ASSERT_LT(console.cpuCycles(), 100000u) << "vertical blank never came";
     }
-    EXPECT_EQ(console.cpu().reg.pc, kProgram);
+    // It starts on line 241, dot 1. There are 341 dots in a line and 3 in a CPU
+    // cycle. The loop takes 7 cycles, so it notices a little later.
+    uint64_t start = (241 * 341 + 1) / 3;
+    EXPECT_GE(console.cpuCycles(), start);
+    EXPECT_LE(console.cpuCycles(), start + 10);
+}
 
-    console.ppu().setStatus(0x80);
-    console.step();
-    console.step();
-    EXPECT_EQ(console.cpu().reg.pc, kProgram + 5);
+TEST(Console, VerticalBlankInterruptsTheProgramOncePerFrame) {
+    Console console(makeCartridge({
+        0xA9,
+        0x80,  //       LDA #$80
+        0x8D,
+        0x00,
+        0x20,  //       STA $2000  ask for an NMI
+        0x4C,
+        0x05,
+        0x80,  // loop: JMP loop
+    }));
+    std::vector<uint64_t> times;
+    while (console.cpuCycles() < 5 * 29781) {
+        console.step();
+        if (console.cpu().reg.pc == kNmiHandler) {
+            times.push_back(console.cpuCycles());
+        }
+    }
+    ASSERT_EQ(times.size(), 5u);
+    for (size_t i = 1; i < times.size(); i++) {
+        // A frame is 341 * 262 / 3 = 29780.67 cycles, give or take one JMP.
+        EXPECT_NEAR(static_cast<double>(times[i] - times[i - 1]), 29780.67, 4.0);
+    }
 }
 
 TEST(Console, DmaIsOneCycleShorterWhenItStartsOnAnEvenCycle) {
@@ -294,4 +331,28 @@ TEST(Console, AJammedCpuStaysJammedUntilReset) {
     EXPECT_TRUE(console.cpu().jammed());
     console.reset();
     EXPECT_FALSE(console.cpu().jammed());
+}
+
+TEST(Console, NmiInTheLastCycleWaitsForOneMoreInstruction) {
+    Console console(makeCartridge({
+        0xA9,
+        0x80,  // LDA #$80
+        0x8D,
+        0x00,
+        0x20,  // STA $2000  ask for an NMI
+        0xEA,  // NOP
+        0xEA,  // NOP
+    }));
+    // Vertical blank has already started, so the STA causes an NMI. It does so in
+    // its last cycle.
+    while (!console.ppu().timing().isAt(245, 0)) {
+        console.ppu().tick();
+    }
+    console.step();
+    console.step();
+    EXPECT_EQ(console.cpu().reg.pc, kProgram + 5);
+    console.step();
+    EXPECT_EQ(console.cpu().reg.pc, kProgram + 6);
+    console.step();
+    EXPECT_EQ(console.cpu().reg.pc, kNmiHandler);
 }

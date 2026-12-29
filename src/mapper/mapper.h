@@ -34,6 +34,9 @@ class Mapper : public Bus {
     uint8_t readChr(uint16_t address) const;
     void writeChr(uint16_t address, uint8_t value);
 
+    // How this cartridge arranges the background screens.
+    Mirroring mirroring() const;
+
     // The memory that a battery keeps alive, if the cartridge has one.
     const std::vector<uint8_t>& prgRam() const;
 
