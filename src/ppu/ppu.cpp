@@ -56,9 +56,7 @@ void Ppu::tick() {
     if (timing_.isPictureLine() && timing_.dot() >= 1 && timing_.dot() <= kFrameWidth) {
         drawPixel();
     }
-    if (timing_.dot() == 257) {
-        updateSprites();
-    }
+    updateSprites();
 
     if (timing_.isAt(kVerticalBlankStart, 1)) {
         inVerticalBlank_ = !skipVerticalBlank_;
@@ -82,8 +80,11 @@ void Ppu::updateBackground() {
     if ((dot >= 2 && dot <= 257) || (dot >= 322 && dot <= 337)) {
         background_.shift();
     }
+    uint16_t patternTable = (control_ & kBackgroundPatterns) != 0 ? 0x1000 : 0x0000;
+    if (dot == 0 && timing_.isPictureLine()) {
+        memory_.setAddress(patternTable);  // Nothing is fetched, but mappers see it.
+    }
     if ((dot >= 1 && dot <= 257) || (dot >= 321 && dot <= 337)) {
-        uint16_t patternTable = (control_ & kBackgroundPatterns) != 0 ? 0x1000 : 0x0000;
         background_.fetch(dot, memory_, scroll_, patternTable);
     }
 
@@ -102,7 +103,13 @@ void Ppu::updateBackground() {
 }
 
 void Ppu::updateSprites() {
-    sprites_.clear();
+    int dot = timing_.dot();
+    if (dot < 257 || dot > 320) {
+        return;
+    }
+    if (dot == 257) {
+        sprites_.clear(spriteSettings());
+    }
     if (!isDrawing()) {
         return;
     }
@@ -110,15 +117,20 @@ void Ppu::updateSprites() {
 
     // The preparation line does not look for sprites, so the first line of the
     // picture never has any.
-    if (timing_.isPictureLine()) {
-        SpriteSettings settings;
-        settings.tall = (control_ & kTallSprites) != 0;
-        settings.patternTable = (control_ & kSpritePatterns) != 0 ? 0x1000 : 0x0000;
+    if (dot == 257 && timing_.isPictureLine()) {
         int nextLine = timing_.scanline() + 1;
-        if (sprites_.prepareLine(nextLine, spriteMemory_, memory_, settings)) {
+        if (sprites_.prepareLine(nextLine, spriteMemory_, spriteSettings())) {
             spriteOverflow_ = true;
         }
     }
+    sprites_.fetch(dot, memory_);
+}
+
+SpriteSettings Ppu::spriteSettings() const {
+    SpriteSettings settings;
+    settings.tall = (control_ & kTallSprites) != 0;
+    settings.patternTable = (control_ & kSpritePatterns) != 0 ? 0x1000 : 0x0000;
+    return settings;
 }
 
 void Ppu::drawPixel() {
@@ -213,6 +225,7 @@ void Ppu::write(uint16_t address, uint8_t value) {
             break;
         case kAddress:
             scroll_.writeAddress(value);
+            showAddress();
             break;
         case kData:
             memory_.write(scroll_.address(), value);
@@ -275,6 +288,13 @@ void Ppu::moveToNextAddress() {
         scroll_.moveDownOnePixel();
     } else {
         scroll_.addToAddress((control_ & kMoveDown) != 0 ? 32 : 1);
+    }
+    showAddress();
+}
+
+void Ppu::showAddress() {
+    if (!isDrawing()) {
+        memory_.setAddress(scroll_.address());
     }
 }
 

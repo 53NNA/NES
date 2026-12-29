@@ -59,6 +59,12 @@ void Mapper::writeChr(uint16_t address, uint8_t value) {
 
 Mirroring Mapper::mirroring() const { return cartridge_.mirroring; }
 
+void Mapper::ppuAddressChanged(uint16_t /*address*/) {}
+
+void Mapper::cpuCyclePassed() {}
+
+bool Mapper::irqRequested() const { return false; }
+
 const std::vector<uint8_t>& Mapper::prgRam() const { return cartridge_.prgRam; }
 
 size_t Mapper::chrOffset(uint16_t address) const { return address; }

@@ -38,6 +38,12 @@ class Mapper : public Bus {
     // fixed. Others let the program change it.
     virtual Mirroring mirroring() const;
 
+    // Some mappers watch what the console does and interrupt the CPU at the right
+    // moment. The others ignore these.
+    virtual void ppuAddressChanged(uint16_t address);  // the PPU uses this address now
+    virtual void cpuCyclePassed();
+    virtual bool irqRequested() const;
+
     // The memory that a battery keeps alive, if the cartridge has one.
     const std::vector<uint8_t>& prgRam() const;
 

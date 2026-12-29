@@ -3,6 +3,8 @@
 namespace {
 
 constexpr int kSpriteCount = 64;
+constexpr uint8_t kEmptyTile = 0xFF;
+constexpr int kFirstFetchDot = 257;
 
 // Bits of the attribute byte
 constexpr uint8_t kPalette = 0x03;
@@ -25,9 +27,8 @@ uint16_t patternAddress(uint8_t tile, int row, SpriteSettings settings) {
 
 }  // namespace
 
-bool Sprites::prepareLine(int line, const SpriteMemory& sprites, const PpuMemory& memory,
-                          SpriteSettings settings) {
-    clear();
+bool Sprites::prepareLine(int line, const SpriteMemory& sprites, SpriteSettings settings) {
+    clear(settings);
     int height = settings.tall ? 16 : 8;
 
     for (int i = 0; i < kSpriteCount; i++) {
@@ -45,12 +46,10 @@ bool Sprites::prepareLine(int line, const SpriteMemory& sprites, const PpuMemory
         if ((attributes & kFlipVertically) != 0) {
             row = height - 1 - row;
         }
-        uint16_t address = patternAddress(tile, row, settings);
 
         Sprite& sprite = line_[count_];
+        sprite.patternAddress = patternAddress(tile, row, settings);
         sprite.x = sprites.at(i * 4 + 3);
-        sprite.patternLow = memory.read(address);
-        sprite.patternHigh = memory.read(address + 8);
         sprite.attributes = attributes;
         sprite.isSpriteZero = i == 0;
         count_++;
@@ -58,7 +57,31 @@ bool Sprites::prepareLine(int line, const SpriteMemory& sprites, const PpuMemory
     return false;
 }
 
-void Sprites::clear() { count_ = 0; }
+void Sprites::clear(SpriteSettings settings) {
+    count_ = 0;
+    for (Sprite& sprite : line_) {
+        sprite = Sprite{};
+        sprite.patternAddress = patternAddress(kEmptyTile, 0, settings);
+    }
+}
+
+void Sprites::fetch(int dot, PpuMemory& memory) {
+    Sprite& sprite = line_[(dot - kFirstFetchDot) / 8];
+    switch ((dot - kFirstFetchDot) % 8) {
+        case 0:
+            // The background's circuit still fetches two bytes that nobody needs.
+            memory.setAddress(0x2000);
+            break;
+        case 4:
+            sprite.patternLow = memory.fetch(sprite.patternAddress);
+            break;
+        case 6:
+            sprite.patternHigh = memory.fetch(sprite.patternAddress + 8);
+            break;
+        default:
+            break;  // Each fetch takes 2 dots.
+    }
+}
 
 SpritePixel Sprites::pixel(int x) const {
     // If sprites overlap, the one that comes first in sprite memory wins.
