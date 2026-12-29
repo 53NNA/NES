@@ -1,0 +1,101 @@
+load("@rules_cc//cc:defs.bzl", "cc_library")
+load("//:copts.bzl", "NES_COPTS")
+
+package(default_visibility = ["//visibility:public"])
+
+cc_library(
+    name = "length_counter",
+    srcs = ["length_counter.cpp"],
+    hdrs = ["length_counter.h"],
+    copts = NES_COPTS,
+)
+
+cc_library(
+    name = "envelope",
+    srcs = ["envelope.cpp"],
+    hdrs = ["envelope.h"],
+    copts = NES_COPTS,
+)
+
+cc_library(
+    name = "sweep",
+    srcs = ["sweep.cpp"],
+    hdrs = ["sweep.h"],
+    copts = NES_COPTS,
+)
+
+cc_library(
+    name = "pulse",
+    srcs = ["pulse.cpp"],
+    hdrs = ["pulse.h"],
+    copts = NES_COPTS,
+    deps = [
+        ":envelope",
+        ":length_counter",
+        ":sweep",
+    ],
+)
+
+cc_library(
+    name = "triangle",
+    srcs = ["triangle.cpp"],
+    hdrs = ["triangle.h"],
+    copts = NES_COPTS,
+    deps = [":length_counter"],
+)
+
+cc_library(
+    name = "noise",
+    srcs = ["noise.cpp"],
+    hdrs = ["noise.h"],
+    copts = NES_COPTS,
+    deps = [
+        ":envelope",
+        ":length_counter",
+    ],
+)
+
+cc_library(
+    name = "dmc",
+    srcs = ["dmc.cpp"],
+    hdrs = ["dmc.h"],
+    copts = NES_COPTS,
+)
+
+cc_library(
+    name = "frame_counter",
+    srcs = ["frame_counter.cpp"],
+    hdrs = ["frame_counter.h"],
+    copts = NES_COPTS,
+)
+
+cc_library(
+    name = "mixer",
+    srcs = ["mixer.cpp"],
+    hdrs = ["mixer.h"],
+    copts = NES_COPTS,
+)
+
+cc_library(
+    name = "sampler",
+    srcs = ["sampler.cpp"],
+    hdrs = ["sampler.h"],
+    copts = NES_COPTS,
+)
+
+cc_library(
+    name = "apu",
+    srcs = ["apu.cpp"],
+    hdrs = ["apu.h"],
+    copts = NES_COPTS,
+    deps = [
+        ":dmc",
+        ":frame_counter",
+        ":mixer",
+        ":noise",
+        ":pulse",
+        ":sampler",
+        ":triangle",
+        "//src/memory:bus",
+    ],
+)

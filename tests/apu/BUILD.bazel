@@ -1,0 +1,123 @@
+load("@rules_cc//cc:defs.bzl", "cc_test")
+load("//:copts.bzl", "NES_COPTS")
+
+cc_test(
+    name = "length_counter_test",
+    size = "small",
+    srcs = ["length_counter_test.cpp"],
+    copts = NES_COPTS,
+    deps = [
+        "//src/apu:length_counter",
+        "@googletest//:gtest_main",
+    ],
+)
+
+cc_test(
+    name = "envelope_test",
+    size = "small",
+    srcs = ["envelope_test.cpp"],
+    copts = NES_COPTS,
+    deps = [
+        "//src/apu:envelope",
+        "@googletest//:gtest_main",
+    ],
+)
+
+cc_test(
+    name = "sweep_test",
+    size = "small",
+    srcs = ["sweep_test.cpp"],
+    copts = NES_COPTS,
+    deps = [
+        "//src/apu:sweep",
+        "@googletest//:gtest_main",
+    ],
+)
+
+cc_test(
+    name = "pulse_test",
+    size = "small",
+    srcs = ["pulse_test.cpp"],
+    copts = NES_COPTS,
+    deps = [
+        "//src/apu:pulse",
+        "@googletest//:gtest_main",
+    ],
+)
+
+cc_test(
+    name = "triangle_test",
+    size = "small",
+    srcs = ["triangle_test.cpp"],
+    copts = NES_COPTS,
+    deps = [
+        "//src/apu:triangle",
+        "@googletest//:gtest_main",
+    ],
+)
+
+cc_test(
+    name = "noise_test",
+    size = "small",
+    srcs = ["noise_test.cpp"],
+    copts = NES_COPTS,
+    deps = [
+        "//src/apu:noise",
+        "@googletest//:gtest_main",
+    ],
+)
+
+cc_test(
+    name = "dmc_test",
+    size = "small",
+    srcs = ["dmc_test.cpp"],
+    copts = NES_COPTS,
+    deps = [
+        "//src/apu:dmc",
+        "@googletest//:gtest_main",
+    ],
+)
+
+cc_test(
+    name = "frame_counter_test",
+    size = "small",
+    srcs = ["frame_counter_test.cpp"],
+    copts = NES_COPTS,
+    deps = [
+        "//src/apu:frame_counter",
+        "@googletest//:gtest_main",
+    ],
+)
+
+cc_test(
+    name = "mixer_test",
+    size = "small",
+    srcs = ["mixer_test.cpp"],
+    copts = NES_COPTS,
+    deps = [
+        "//src/apu:mixer",
+        "@googletest//:gtest_main",
+    ],
+)
+
+cc_test(
+    name = "sampler_test",
+    size = "small",
+    srcs = ["sampler_test.cpp"],
+    copts = NES_COPTS,
+    deps = [
+        "//src/apu:sampler",
+        "@googletest//:gtest_main",
+    ],
+)
+
+cc_test(
+    name = "apu_test",
+    size = "small",
+    srcs = ["apu_test.cpp"],
+    copts = NES_COPTS,
+    deps = [
+        "//src/apu",
+        "@googletest//:gtest_main",
+    ],
+)
