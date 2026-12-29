@@ -45,3 +45,10 @@ TEST(Cnrom, SixteenKilobytesOfPrgAppearTwice) {
     EXPECT_EQ(mapper.read(0x8001), cartridge.prgRom[1]);
     EXPECT_EQ(mapper.read(0xC001), cartridge.prgRom[1]);
 }
+
+TEST(Cnrom, HasBusConflicts) {
+    Cartridge cartridge = makeCartridge(4, 4);
+    Cnrom mapper(cartridge);
+    mapper.write(0x8001, 3);  // The ROM holds 1 here, so the mapper sees 3 & 1.
+    EXPECT_EQ(mapper.readChr(0x0000), cartridge.chr[8192]);
+}

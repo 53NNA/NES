@@ -59,6 +59,12 @@ size_t PpuMemory::nametableIndex(uint16_t address) const {
             break;                  // 0 1
         case Mirroring::FourScreen:
             break;
+        case Mirroring::FirstScreen:
+            block = 0;
+            break;
+        case Mirroring::SecondScreen:
+            block = 1;
+            break;
     }
     return block * kNametableSize + offset;
 }

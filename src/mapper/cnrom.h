@@ -11,7 +11,7 @@ class Cnrom : public Mapper {
   protected:
     size_t prgOffset(uint16_t address) const override;
     size_t chrOffset(uint16_t address) const override;
-    void selectBank(uint8_t value) override;
+    void writeRegister(uint16_t address, uint8_t value) override;
 
   private:
     size_t chrBank_ = 0;

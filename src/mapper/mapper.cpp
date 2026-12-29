@@ -32,20 +32,16 @@ uint8_t Mapper::read(uint16_t address) {
         return cartridge_.prgRom[prgOffset(address) % cartridge_.prgRom.size()];
     }
     if (address >= kPrgRamStart) {
-        return cartridge_.prgRam[address - kPrgRamStart];
+        return cartridge_.prgRam[prgRamOffset(address) % cartridge_.prgRam.size()];
     }
     return 0;
 }
 
 void Mapper::write(uint16_t address, uint8_t value) {
     if (address >= kPrgRomStart) {
-        // These simple boards do not switch the ROM off during a write, so the
-        // CPU and the ROM both drive the wires (a "bus conflict"). A 0 from
-        // either side wins, which works out as AND. Games avoid trouble by
-        // writing over a ROM byte that already holds the same value.
-        selectBank(value & read(address));
+        writeRegister(address, value);
     } else if (address >= kPrgRamStart) {
-        cartridge_.prgRam[address - kPrgRamStart] = value;
+        cartridge_.prgRam[prgRamOffset(address) % cartridge_.prgRam.size()] = value;
     }
 }
 
@@ -67,6 +63,10 @@ const std::vector<uint8_t>& Mapper::prgRam() const { return cartridge_.prgRam; }
 
 size_t Mapper::chrOffset(uint16_t address) const { return address; }
 
-void Mapper::selectBank(uint8_t /*value*/) {}
+size_t Mapper::prgRamOffset(uint16_t address) const { return address - kPrgRamStart; }
+
+void Mapper::writeRegister(uint16_t /*address*/, uint8_t /*value*/) {}
+
+uint8_t Mapper::withBusConflict(uint16_t address, uint8_t value) { return value & read(address); }
 
 size_t Mapper::prgRomSize() const { return cartridge_.prgRom.size(); }

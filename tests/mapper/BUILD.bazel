@@ -71,3 +71,27 @@ cc_test(
         "@googletest//:gtest_main",
     ],
 )
+
+cc_test(
+    name = "axrom_test",
+    size = "small",
+    srcs = ["axrom_test.cpp"],
+    copts = NES_COPTS,
+    deps = [
+        ":test_cartridge",
+        "//src/mapper:axrom",
+        "@googletest//:gtest_main",
+    ],
+)
+
+cc_test(
+    name = "mmc1_test",
+    size = "small",
+    srcs = ["mmc1_test.cpp"],
+    copts = NES_COPTS,
+    deps = [
+        ":test_cartridge",
+        "//src/mapper:mmc1",
+        "@googletest//:gtest_main",
+    ],
+)
