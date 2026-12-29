@@ -11,3 +11,16 @@ cc_test(
         "@googletest//:gtest_main",
     ],
 )
+
+cc_test(
+    name = "ppu_memory_test",
+    size = "small",
+    srcs = ["ppu_memory_test.cpp"],
+    copts = NES_COPTS,
+    deps = [
+        "//src/mapper:nrom",
+        "//src/ppu:ppu_memory",
+        "//tests/mapper:test_cartridge",
+        "@googletest//:gtest_main",
+    ],
+)

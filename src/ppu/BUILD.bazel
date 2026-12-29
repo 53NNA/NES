@@ -4,6 +4,14 @@ load("//:copts.bzl", "NES_COPTS")
 package(default_visibility = ["//visibility:public"])
 
 cc_library(
+    name = "ppu_memory",
+    srcs = ["ppu_memory.cpp"],
+    hdrs = ["ppu_memory.h"],
+    copts = NES_COPTS,
+    deps = ["//src/mapper"],
+)
+
+cc_library(
     name = "mock_ppu",
     srcs = ["mock_ppu.cpp"],
     hdrs = ["mock_ppu.h"],
