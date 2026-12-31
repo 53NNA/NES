@@ -23,6 +23,8 @@ class Window {
     Window(const Window&) = delete;
     Window& operator=(const Window&) = delete;
 
+    void setTitle(const std::string& title);
+
     void show(const Frame& frame);
 
   private:

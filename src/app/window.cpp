@@ -51,6 +51,8 @@ void Window::close() {
     SDL_Quit();
 }
 
+void Window::setTitle(const std::string& title) { SDL_SetWindowTitle(window_, title.c_str()); }
+
 void Window::show(const Frame& frame) {
     // One 32-bit number per pixel: 8 bits each of red, green and blue.
     std::array<uint32_t, kFrameWidth * kFrameHeight> pixels;

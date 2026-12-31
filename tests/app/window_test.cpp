@@ -25,6 +25,13 @@ std::vector<uint32_t> readPixels(int width, int height) {
 
 }  // namespace
 
+TEST(Window, TitleCanChange) {
+    Window window("before");
+    EXPECT_STREQ(SDL_GetWindowTitle(SDL_GetWindowFromID(1)), "before");
+    window.setTitle("after");
+    EXPECT_STREQ(SDL_GetWindowTitle(SDL_GetWindowFromID(1)), "after");
+}
+
 TEST(Window, ShowsEveryPixelThreeTimesAsLarge) {
     Frame frame;
     for (int y = 0; y < kFrameHeight; y++) {

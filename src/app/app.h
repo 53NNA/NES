@@ -2,38 +2,48 @@
 
 #include <SDL.h>
 
+#include <memory>
 #include <string>
 
 #include "src/app/frame_timer.h"
 #include "src/app/speaker.h"
 #include "src/app/window.h"
 #include "src/console/console.h"
+#include "src/menu/menu.h"
 
-// The program that the player sees: a console, a window, a speaker and the keyboard.
+// The program that the player sees: a window, a speaker and the keyboard. It shows
+// a menu of games, and connects a console to them while a game is running.
 class App {
   public:
-    App(const std::string& romPath, const std::string& saveFolder);
+    App(const std::string& romFolder, const std::string& saveFolder);
 
-    // Plays until the player closes the window or presses Escape.
+    // Goes on until the player closes the window or presses Escape in the menu.
     void run();
 
-    // Handles the keys pressed since the last call, then plays and shows one
-    // picture. Returns false once the player wants to stop.
+    // Handles the keys pressed since the last call, then shows one picture of the
+    // game or the menu. Returns false once the player wants to stop.
     bool runFrame();
 
     // For tests
-    Console& console();
+    bool isPlaying() const;
+    Console& console();  // only while a game is running
+    const Menu& menu() const;
     const Speaker& speaker() const;
 
   private:
-    void handleKey(const SDL_KeyboardEvent& event);
+    void handleMenuKey(const SDL_KeyboardEvent& event);
+    void handleGameKey(const SDL_KeyboardEvent& event);
+    void startGame();
+    void backToMenu();
     void saveNowAndThen();
 
-    // The console comes first: if the game cannot be loaded, no window opens.
-    Console console_;
+    std::string romFolder_;
+    std::string saveFolder_;
+    Menu menu_;
+    std::unique_ptr<Console> console_;  // empty while the menu is open
     Window window_;
     Speaker speaker_;
     FrameTimer timer_;
     bool quit_ = false;
-    int framesUntilSave_;
+    int framesUntilSave_ = 0;
 };
