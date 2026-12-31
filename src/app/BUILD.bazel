@@ -25,6 +25,7 @@ cc_library(
         "//src/console",
         "//src/menu",
         "//src/menu:game_list",
+        "//src/menu:splash",
         "//src/save:save_file",
         "@sdl2",
     ],

@@ -120,7 +120,8 @@ Frame Menu::draw() const {
         }
     }
 
-    drawText(frame, kLeft, kHelpTop, games_.empty() ? "ESC: QUIT" : "B: START  ESC: QUIT",
-             kHelpColor);
+    if (!games_.empty()) {
+        drawText(frame, kLeft, kHelpTop, "B: START", kHelpColor);
+    }
     return frame;
 }

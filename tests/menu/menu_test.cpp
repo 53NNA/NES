@@ -99,31 +99,31 @@ TEST(MenuPicture, FewGames) {
     Menu menu;
     menu.setGames(games);
     menu.moveDown();
-    expectPicture(menu, "few_games", 0x8bf4636a);
+    expectPicture(menu, "few_games", 0x5b2a3686);
 }
 
 TEST(MenuPicture, LongListsScroll) {
     Menu menu = makeMenu(25);
-    expectPicture(menu, "scroll_top", 0x68dc1714);
+    expectPicture(menu, "scroll_top", 0xddcdb6f0);
     for (int i = 0; i < 12; i++) {
         menu.moveDown();
     }
-    expectPicture(menu, "scroll_middle", 0xd16b4e98);  // Game 13 is at the bottom.
+    expectPicture(menu, "scroll_middle", 0x5fbed1b4);  // Game 13 is at the bottom.
     for (int i = 0; i < 10; i++) {
         menu.moveUp();
     }
-    expectPicture(menu, "scroll_up", 0xb48c2d2c);  // Game 3 is at the top.
+    expectPicture(menu, "scroll_up", 0x2e5b2b08);  // Game 3 is at the top.
     for (int i = 0; i < 3; i++) {
         menu.moveUp();
     }
-    expectPicture(menu, "scroll_end", 0xdf0c09cc);  // From the first to the last.
+    expectPicture(menu, "scroll_end", 0x58db07a8);  // From the first to the last.
 }
 
-TEST(MenuPicture, NoGames) { expectPicture(Menu(), "no_games", 0xa26b6c7c); }
+TEST(MenuPicture, NoGames) { expectPicture(Menu(), "no_games", 0x48938578); }
 
 TEST(MenuPicture, Message) {
     Menu menu = makeMenu(12);
     menu.setMessage(
         "Game 1: the save file /a/very/long/folder/name/without/spaces.sav has 3 bytes");
-    expectPicture(menu, "message", 0x4ba6e27c);
+    expectPicture(menu, "message", 0xc575e058);
 }

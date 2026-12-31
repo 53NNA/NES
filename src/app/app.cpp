@@ -32,7 +32,9 @@ bool App::runFrame() {
         if (event.type == SDL_QUIT) {
             quit_ = true;
         } else if (event.type == SDL_KEYDOWN || event.type == SDL_KEYUP) {
-            if (isPlaying()) {
+            if (isShowingSplash()) {
+                handleSplashKey(event.key);
+            } else if (isPlaying()) {
                 handleGameKey(event.key);
             } else {
                 handleMenuKey(event.key);
@@ -43,7 +45,10 @@ bool App::runFrame() {
         return false;
     }
 
-    if (isPlaying()) {
+    if (isShowingSplash()) {
+        window_.show(splash_.draw());
+        splash_.advance();
+    } else if (isPlaying()) {
         console_->runFrame();
         window_.show(console_->frame());
         speaker_.play(console_->takeSamples());
@@ -54,37 +59,41 @@ bool App::runFrame() {
     return true;
 }
 
+// The emulator must work with only the 8 buttons of a controller, so no other keys
+// do anything.
+
+void App::handleSplashKey(const SDL_KeyboardEvent& event) {
+    if (event.type == SDL_KEYDOWN && buttonFor(event.keysym.sym).has_value()) {
+        splash_.skip();
+    }
+}
+
 void App::handleMenuKey(const SDL_KeyboardEvent& event) {
     if (event.type != SDL_KEYDOWN) {
         return;
     }
     // While a key is held, the computer keeps sending it. That is useful for moving
-    // through a long list. But holding Escape to leave a game must not also close
-    // the menu.
+    // through a long list, but B should count only once.
     bool firstPress = event.repeat == 0;
-    SDL_Keycode key = event.keysym.sym;
-    if (key == SDLK_UP) {
+    std::optional<Button> button = buttonFor(event.keysym.sym);
+    if (button == Button::Up) {
         menu_.moveUp();
-    } else if (key == SDLK_DOWN) {
+    } else if (button == Button::Down) {
         menu_.moveDown();
-    } else if (key == SDLK_b && firstPress) {
+    } else if (button == Button::B && firstPress) {
         startGame();
-    } else if (key == SDLK_ESCAPE && firstPress) {
-        quit_ = true;
     }
 }
 
 void App::handleGameKey(const SDL_KeyboardEvent& event) {
-    SDL_Keycode key = event.keysym.sym;
-    bool pressed = event.type == SDL_KEYDOWN;
-    bool firstPress = pressed && event.repeat == 0;
-
-    if (std::optional<Button> button = buttonFor(key)) {
-        console_->controller1().setButton(*button, pressed);
-    } else if (firstPress && key == SDLK_ESCAPE) {
+    std::optional<Button> button = buttonFor(event.keysym.sym);
+    if (!button.has_value()) {
+        return;
+    }
+    Controller& controller = console_->controller1();
+    controller.setButton(*button, event.type == SDL_KEYDOWN);
+    if (controller.isPressed(Button::Start) && controller.isPressed(Button::Select)) {
         backToMenu();
-    } else if (firstPress && key == SDLK_r) {
-        console_->reset();
     }
 }
 
@@ -130,6 +139,8 @@ void App::saveNowAndThen() {
         std::cerr << "Could not save, will try again: " << error.what() << std::endl;
     }
 }
+
+bool App::isShowingSplash() const { return !splash_.finished(); }
 
 bool App::isPlaying() const { return console_ != nullptr; }
 

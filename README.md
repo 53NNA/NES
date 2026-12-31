@@ -19,8 +19,11 @@ Put your `.nes` files in `roms/`, then:
 bazel run -c opt //src/app:nes
 ```
 
-A menu shows your games. Choose one with the Up and Down arrow keys and start it
-with B. In the menu, Escape quits. In a game, these are the keys:
+After a short animation, which any button skips, a menu shows your games. Choose
+one with Up and Down and start it with B. To go back to the menu, press Start and
+Select together. That also saves the game. To quit, close the window.
+
+Everything works with the 8 buttons of an NES controller. On the keyboard they are:
 
 | Key | Button |
 |---|---|
@@ -29,8 +32,6 @@ with B. In the menu, Escape quits. In a game, these are the keys:
 | Z | B |
 | Enter | Start |
 | Right Shift | Select |
-| R | Reset the console |
-| Escape | Save and go back to the menu |
 
 The first build takes a minute or so because it includes SDL 2, the library that
 opens the window. You don't need to install it.
@@ -118,6 +119,7 @@ under `tests/`.
 | `src/app/speaker` | Plays the sound with SDL 2 |
 | `src/app/keyboard` | Which key is which button |
 | `src/app/frame_timer` | Keeps the game at the speed of a real NES |
+| `src/menu/splash` | The animation when the emulator starts |
 | `src/menu/menu` | The list of games, with a cursor |
 | `src/menu/game_list` | Finds the games in a folder |
 | `src/menu/text` | Draws letters into a picture |
