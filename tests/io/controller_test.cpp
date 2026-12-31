@@ -99,3 +99,14 @@ TEST(Controller, TurningTheStrobeOffTwiceDoesNotReload) {
     controller.setStrobe(false);
     EXPECT_EQ(controller.read(), 0);  // B, not A again
 }
+
+TEST(Controller, KnowsWhichButtonsArePressed) {
+    Controller controller;
+    controller.setButton(Button::Start, true);
+    controller.setButton(Button::Right, true);
+    EXPECT_TRUE(controller.isPressed(Button::Start));
+    EXPECT_TRUE(controller.isPressed(Button::Right));
+    EXPECT_FALSE(controller.isPressed(Button::Select));
+    controller.setButton(Button::Start, false);
+    EXPECT_FALSE(controller.isPressed(Button::Start));
+}

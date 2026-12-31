@@ -41,6 +41,7 @@ cc_test(
         "//src/app",
         "//tests/roms:screen_text",
         "//tests/roms:test_rom_path",
+        "//tests/save:temporary_folder",
         "@googletest//:gtest_main",
     ],
 )

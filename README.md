@@ -16,8 +16,14 @@ scripts/setup.sh           # turns on formatting at commit time (once per clone)
 Put your `.nes` files in `roms/`, then:
 
 ```sh
-bazel run -c opt //src/app:nes -- roms/game.nes
+bazel run -c opt //src/app:nes
 ```
+
+After a short animation, which any button skips, a menu shows your games. Choose
+one with Up and Down and start it with B. To go back to the menu, press Start and
+Select together. That also saves the game. To quit, close the window.
+
+Everything works with the 8 buttons of an NES controller. On the keyboard they are:
 
 | Key | Button |
 |---|---|
@@ -26,17 +32,15 @@ bazel run -c opt //src/app:nes -- roms/game.nes
 | Z | B |
 | Enter | Start |
 | Right Shift | Select |
-| R | Reset the console |
-| Escape | Quit |
 
 The first build takes a minute or so because it includes SDL 2, the library that
 opens the window. You don't need to install it.
 
 Games that use mapper 0, 1, 2, 3, 4 or 7 can run. If a game needs another one, the
-emulator says so.
+menu says so.
 
 If the cartridge had a battery, the game is saved every few seconds and when you
-quit: `roms/game.nes` saves to `saves/game.sav`. Two games with the same file
+stop playing: `roms/game.nes` saves to `saves/game.sav`. Two games with the same file
 name would share a save, so give them different names. To start from the
 beginning, delete the `.sav` file. Git ignores what is inside both folders.
 
@@ -110,11 +114,15 @@ under `tests/`.
 | `src/console/console` | The whole NES: loads a game, connects the parts and runs them |
 | `src/console/clock`, `clocked_bus` | Keep the PPU and the APU in step with the CPU |
 | `src/console/interrupt_lines` | The NMI and IRQ wires into the CPU |
-| `src/app/main`, `app` | The program you run: connects the console, the window, the speaker and the keyboard |
+| `src/app/main`, `app` | The program you run: connects the menu, the console, the window, the speaker and the keyboard |
 | `src/app/window` | Shows the picture with SDL 2 |
 | `src/app/speaker` | Plays the sound with SDL 2 |
 | `src/app/keyboard` | Which key is which button |
 | `src/app/frame_timer` | Keeps the game at the speed of a real NES |
+| `src/menu/splash` | The animation when the emulator starts |
+| `src/menu/menu` | The list of games, with a cursor |
+| `src/menu/game_list` | Finds the games in a folder |
+| `src/menu/text` | Draws letters into a picture |
 | `src/save/save_file` | Reads and writes save files |
 | `src/ppu/ppu` | The graphics chip (PPU) and its registers at `$2000-$2007` |
 | `src/ppu/ppu_memory` | What the PPU sees: tiles, nametables with mirroring, palettes |

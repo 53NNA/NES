@@ -27,6 +27,10 @@ class Controller {
     // Called by whatever handles the player's input.
     void setButton(Button button, bool pressed);
 
+    // Is the player pressing this button right now? The program in the console
+    // cannot ask this. It has to use the strobe and read().
+    bool isPressed(Button button) const;
+
     void setStrobe(bool on);
 
     // Returns 1 if the next button is pressed, or 0 if not. While the strobe is

@@ -9,6 +9,10 @@ void Controller::setButton(Button button, bool pressed) {
     }
 }
 
+bool Controller::isPressed(Button button) const {
+    return (buttons_ & static_cast<uint8_t>(button)) != 0;
+}
+
 void Controller::setStrobe(bool on) {
     // The register follows the buttons for as long as the strobe is on, so when
     // it turns off we need the buttons as they are at that moment.
