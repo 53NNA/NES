@@ -1,0 +1,19 @@
+load("@rules_cc//cc:defs.bzl", "cc_library")
+load("//:copts.bzl", "NES_COPTS")
+
+package(default_visibility = ["//visibility:public"])
+
+cc_library(
+    name = "game_list",
+    srcs = ["game_list.cpp"],
+    hdrs = ["game_list.h"],
+    copts = NES_COPTS,
+)
+
+cc_library(
+    name = "text",
+    srcs = ["text.cpp"],
+    hdrs = ["text.h"],
+    copts = NES_COPTS,
+    deps = ["//src/ppu:frame"],
+)
