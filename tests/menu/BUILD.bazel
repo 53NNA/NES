@@ -23,3 +23,15 @@ cc_test(
         "@googletest//:gtest_main",
     ],
 )
+
+cc_test(
+    name = "menu_test",
+    size = "small",
+    srcs = ["menu_test.cpp"],
+    copts = NES_COPTS,
+    deps = [
+        "//src/menu",
+        "//tests/end_to_end:picture",
+        "@googletest//:gtest_main",
+    ],
+)

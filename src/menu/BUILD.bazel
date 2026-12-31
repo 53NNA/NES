@@ -17,3 +17,15 @@ cc_library(
     copts = NES_COPTS,
     deps = ["//src/ppu:frame"],
 )
+
+cc_library(
+    name = "menu",
+    srcs = ["menu.cpp"],
+    hdrs = ["menu.h"],
+    copts = NES_COPTS,
+    deps = [
+        ":game_list",
+        ":text",
+        "//src/ppu:frame",
+    ],
+)
