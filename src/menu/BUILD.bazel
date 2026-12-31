@@ -29,3 +29,14 @@ cc_library(
         "//src/ppu:frame",
     ],
 )
+
+cc_library(
+    name = "splash",
+    srcs = ["splash.cpp"],
+    hdrs = ["splash.h"],
+    copts = NES_COPTS,
+    deps = [
+        ":text",
+        "//src/ppu:frame",
+    ],
+)

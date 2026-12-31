@@ -43,6 +43,18 @@ TEST(Text, DrawsLettersNextToEachOther) {
               "................\n");
 }
 
+TEST(Text, CanBeLarger) {
+    Frame small;
+    Frame large;
+    drawText(small, 0, 0, "R2", kColor);
+    drawText(large, 0, 0, "R2", kColor, 3);
+    for (int y = 0; y < 3 * kLetterSize; y++) {
+        for (int x = 0; x < 3 * 2 * kLetterSize; x++) {
+            ASSERT_EQ(large.at(x, y), small.at(x / 3, y / 3)) << x << ", " << y;
+        }
+    }
+}
+
 TEST(Text, EveryCharacterLooksDifferent) {
     std::map<std::string, char> seen;
     for (char c : std::string("ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 .,:!?-_+&'\"()[]/#>")) {

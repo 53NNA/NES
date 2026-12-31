@@ -88,13 +88,13 @@ const Letter& findLetter(char character) {
 // first of these bytes start with the bits 10.
 bool continuesALetter(char byte) { return (byte & 0xC0) == 0x80; }
 
-void drawLetter(Frame& frame, int left, int top, const Letter& letter, uint8_t color) {
-    for (int row = 0; row < kHeight; row++) {
-        for (int column = 0; column < kWidth; column++) {
+void drawLetter(Frame& frame, int left, int top, const Letter& letter, uint8_t color, int scale) {
+    for (int row = 0; row < kHeight * scale; row++) {
+        for (int column = 0; column < kWidth * scale; column++) {
             int x = left + column;
             int y = top + row;
             bool inPicture = x >= 0 && x < kFrameWidth && y >= 0 && y < kFrameHeight;
-            if (inPicture && letter.rows[row][column] == '#') {
+            if (inPicture && letter.rows[row / scale][column / scale] == '#') {
                 frame.set(x, y, color);
             }
         }
@@ -103,11 +103,11 @@ void drawLetter(Frame& frame, int left, int top, const Letter& letter, uint8_t c
 
 }  // namespace
 
-void drawText(Frame& frame, int x, int y, const std::string& text, uint8_t color) {
+void drawText(Frame& frame, int x, int y, const std::string& text, uint8_t color, int scale) {
     for (char character : text) {
         if (!continuesALetter(character)) {
-            drawLetter(frame, x, y, findLetter(character), color);
-            x += kLetterSize;
+            drawLetter(frame, x, y, findLetter(character), color, scale);
+            x += kLetterSize * scale;
         }
     }
 }

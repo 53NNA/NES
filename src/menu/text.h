@@ -14,4 +14,6 @@ constexpr int kLetterSize = 8;
 //
 // There are only capitals, digits and some punctuation. Small letters are drawn
 // as capitals, and anything we have no picture of as a question mark.
-void drawText(Frame& frame, int x, int y, const std::string& text, uint8_t color);
+//
+// `scale` makes the letters larger: 2 is twice as wide and twice as high.
+void drawText(Frame& frame, int x, int y, const std::string& text, uint8_t color, int scale = 1);
