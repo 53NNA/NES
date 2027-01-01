@@ -30,7 +30,7 @@ class Sprites {
     // picture if there is none.
     int nextCrowdedLine(int line, const SpriteMemory& sprites, bool tall) const;
 
-    // The left column of sprite zero if it is on this line, or -1.
+    // The left column of sprite zero if it was picked for the line, or -1.
     int leftOfSpriteZero() const { return count_ > 0 && line_[0].isSpriteZero ? line_[0].x : -1; }
 
     // For lines without sprites.

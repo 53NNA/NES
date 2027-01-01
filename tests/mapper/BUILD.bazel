@@ -107,3 +107,16 @@ cc_test(
         "@googletest//:gtest_main",
     ],
 )
+
+cc_test(
+    name = "bank_table_test",
+    size = "small",
+    srcs = ["bank_table_test.cpp"],
+    copts = NES_COPTS,
+    deps = [
+        ":test_cartridge",
+        "//src/mapper:bank_table",
+        "//src/mapper:mapper_factory",
+        "@googletest//:gtest_main",
+    ],
+)

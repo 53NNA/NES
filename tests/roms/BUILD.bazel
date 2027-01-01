@@ -193,3 +193,23 @@ cc_test(
         "@googletest//:gtest_main",
     ],
 )
+
+cc_test(
+    name = "batching_roms_test",
+    size = "medium",
+    srcs = ["batching_roms_test.cpp"],
+    copts = NES_COPTS,
+    data = [
+        "@test_roms",
+        "@test_roms//:folder.txt",
+    ],
+    env = {"TEST_ROM_FOLDER_FILE": "$(rootpath @test_roms//:folder.txt)"},
+    shard_count = 8,
+    deps = [
+        ":test_rom_path",
+        "//benchmarks:state_hash",
+        "//src/cartridge:ines_loader",
+        "//src/console",
+        "@googletest//:gtest_main",
+    ],
+)

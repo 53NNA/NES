@@ -108,6 +108,9 @@ int Ppu::runBatch(int limit) {
     if (!pictureLine && !timing_.isPreparationLine()) {
         return skipIdleLines(limit);
     }
+    if (timing_.isPreparationLine() && dot == 0) {
+        return 0;  // The flags of the status are cleared at dot 1.
+    }
 
     if (!isDrawingEnabled()) {
         int count = 0;
@@ -300,7 +303,9 @@ int Ppu::dotsUntilEvent() const {
 int Ppu::dotsUntilLinesCounted(int lines) const {
     // The cartridge counts once per line, always at the same dot. But with tall sprites
     // it can count several times, although never as often as this.
-    int mostPerLine = (control_ & kTallSprites) != 0 ? 10 : 1;
+    bool tallSprites = (control_ & kTallSprites) != 0;
+    bool amongSprites = timing_.dot() >= kFirstSpriteDot && timing_.dot() <= kLastSpriteDot;
+    int mostPerLine = tallSprites || amongSprites ? 10 : 1;
     int wholeLines = (lines - 1) / mostPerLine;
     int next = dotsUntilA12Rises();
     if (wholeLines == 0) {
@@ -336,8 +341,12 @@ int Ppu::dotsUntilStatusChanges() const {
         dots = std::min(dots, (crowded - 1 - line) * kDotsPerLine + kFirstSpriteDot - dot);
     }
     if (!spriteZeroHit_) {
-        int left = sprites_.leftOfSpriteZero();  // on this line, or -1
-        if (left >= 0 && dot <= left) {
+        // From dot 257 on, these are the sprites for the next line. They stay, even if the
+        // program changes the sprite memory now.
+        int left = sprites_.leftOfSpriteZero();  // or -1
+        if (left >= 0 && dot >= kFirstSpriteDot) {
+            dots = std::min(dots, kDotsPerLine - dot);
+        } else if (left >= 0 && dot <= left) {
             dots = std::min(dots, left + 1 - dot);
         } else if (left >= 0 && dot <= left + 8) {
             return 0;
@@ -385,9 +394,14 @@ int Ppu::dotsUntilA12Rises() const {
     if (backgroundHigh && !high && nextFifth < kFirstSpriteDot) {
         return nextFifth - dot;
     }
-    bool amongSprites = dot >= kFirstSpriteDot && high && !tallSprites;
-    if (spritesHigh && !amongSprites && nextFifth <= kLastSpriteDot) {
-        return std::max(nextFifth, kFirstSpriteDot + 4) - dot;
+    if (spritesHigh && dot < kFirstSpriteDot) {
+        return kFirstSpriteDot + 4 - dot;
+    }
+    // The sprites are already picked now, so a new setting does not change them.
+    for (; dot >= kFirstSpriteDot && nextFifth <= kLastSpriteDot; nextFifth += 8) {
+        if (sprites_.usesSecondTable((nextFifth - kFirstSpriteDot) / 8)) {
+            return nextFifth - dot;
+        }
     }
     bool amongNextTiles = dot > kLastSpriteDot && high;
     if (backgroundHigh && !amongNextTiles && nextFifth < 337) {
