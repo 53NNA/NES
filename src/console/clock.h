@@ -44,6 +44,7 @@ class Clock {
     // is worth finding out. Call the plan functions after the PPU has caught up.
     bool canReadStatusEarly() const { return cycles_ < statusSafeUntil_; }
     bool canWriteSpritesEarly() const { return cycles_ < spritesSafeUntil_; }
+    // Using the bus normally ends both plans, so only one of them is ever active.
     void planStatusReads();
     void planSpriteWrites();
 

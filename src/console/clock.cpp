@@ -43,7 +43,6 @@ void Clock::planStatusReads() {
 }
 
 void Clock::planSpriteWrites() {
-    statusSafeUntil_ = 0;  // New sprites can change the status.
     if (batching_) {
         spritesSafeUntil_ = cycles_ + ppu_.dotsUntilSpriteMemoryIsUsed() / 3;
     }
