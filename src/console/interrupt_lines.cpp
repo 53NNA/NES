@@ -17,7 +17,11 @@ void InterruptLines::setIrq(IrqSource source, bool on) {
 }
 
 void InterruptLines::sampleIrqs(bool frame, bool samples, bool mapper) {
-    irqSources_ = (frame ? static_cast<uint8_t>(IrqSource::ApuFrameCounter) : 0) |
+    constexpr uint8_t kSampled = static_cast<uint8_t>(IrqSource::ApuFrameCounter) |
+                                 static_cast<uint8_t>(IrqSource::ApuSamples) |
+                                 static_cast<uint8_t>(IrqSource::Mapper);
+    irqSources_ = (irqSources_ & ~kSampled) |  // Leave any other device alone.
+                  (frame ? static_cast<uint8_t>(IrqSource::ApuFrameCounter) : 0) |
                   (samples ? static_cast<uint8_t>(IrqSource::ApuSamples) : 0) |
                   (mapper ? static_cast<uint8_t>(IrqSource::Mapper) : 0);
 }
