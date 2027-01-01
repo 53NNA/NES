@@ -9,6 +9,8 @@ import android.util.Log;
 public final class BootReceiver extends BroadcastReceiver {
     @Override public void onReceive(Context context, Intent intent) {
         if (!Intent.ACTION_BOOT_COMPLETED.equals(intent.getAction())) return;
+        // Home already owns startup in console mode. Avoid restarting SDL.
+        if (HomeActivity.isDefault(context)) return;
         Log.i("Menu53", "Boot complete. Starting 53NNES.");
         Intent game = new Intent(context, GameActivity.class);
         game.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);

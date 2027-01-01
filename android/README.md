@@ -45,7 +45,23 @@ For an app-only installation with games, omit both `--buttons` and `--reboot`.
 If the script prints zero ROMs copied, check the top-level `roms/` folder.
 Games, saves and signing keys stay out of Git.
 
-## Starting automatically on Android 5.1.1
+## Optional console Home screen
+
+After deploying the app on the Android 5.1.1 board, connect the Mac over USB,
+save your game and leave the board unlocked. Run `./android/device.sh home-on`.
+This one-time command needs Python 3 on the Mac and a root-capable ADB session.
+It enables only the optional 53NNES Home component and selects it through
+Settings. If the layout is different, choose 53NNES manually in Settings > Home.
+
+Android now opens a black fullscreen window while storage becomes available,
+then starts the NES menu. The device splash and Android boot animation can
+still appear. The Home button now returns to the emulator. Use
+`adb shell am start --user 0 -a android.settings.SETTINGS` for Android settings.
+Run `./android/device.sh home-off` to disable the optional Home component and
+restore the normal launcher. Neither command removes the stock launcher or
+changes the GPIO setup. Changes persist across reboots.
+
+## Default startup on Android 5.1.1 (console Home off)
 
 The installer opens the app once. On later boots the app starts after Android
 broadcasts BOOT_COMPLETED, so you may briefly see the normal home screen. Set
