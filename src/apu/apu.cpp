@@ -36,10 +36,15 @@ void Apu::tick() {
         triangle_.clockLength();
         noise_.clockLength();
     }
-    pulse1_.length().applyWrites();
-    pulse2_.length().applyWrites();
-    triangle_.length().applyWrites();
-    noise_.length().applyWrites();
+    // Only register writes and half-frame clocks can change a pending count.
+    // Apply them together so a simultaneous decrement still takes priority.
+    if (pendingLengthWrites_ || clocks.half) {
+        pulse1_.length().applyWrites();
+        pulse2_.length().applyWrites();
+        triangle_.length().applyWrites();
+        noise_.length().applyWrites();
+        pendingLengthWrites_ = false;
+    }
 
     if (oddCycle_) {
         pulse1_.tick();
@@ -56,6 +61,7 @@ void Apu::tick() {
 uint8_t Apu::read(uint16_t address) { return address == kStatus ? readStatus() : 0; }
 
 void Apu::write(uint16_t address, uint8_t value) {
+    pendingLengthWrites_ = true;
     int number = address % 4;
     if (address == kStatus) {
         writeStatus(value);
