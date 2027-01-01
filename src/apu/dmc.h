@@ -28,7 +28,8 @@ class Dmc {
     // For how many cycles is it certain that needsByte() stays false?
     int cyclesUntilByteNeeded() const;
 
-    bool needsByte() const { return !hasNextByte_ && bytesLeft_ > 0 && startDelay_ == 0; }
+    // Asked before every read of the CPU. Most of the time no recording is playing.
+    bool needsByte() const { return bytesLeft_ > 0 && !hasNextByte_ && startDelay_ == 0; }
     uint16_t byteAddress() const;
     void giveByte(uint8_t value);
 

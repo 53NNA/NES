@@ -19,7 +19,13 @@ class PpuTiming {
 
     // Moves on by several dots at once. It must not go past the last line, or past
     // the dot that may be left out.
-    void skip(int dots);
+    void skip(int dots) {
+        dot_ += dots;
+        if (dot_ >= kDotsPerLine) {
+            scanline_ += dot_ / kDotsPerLine;
+            dot_ %= kDotsPerLine;
+        }
+    }
 
     int scanline() const { return scanline_; }
     int dot() const { return dot_; }
@@ -27,15 +33,20 @@ class PpuTiming {
     // How many frames have been completed.
     uint64_t frame() const;
 
-    bool isAt(int scanline, int dot) const;
+    bool isAt(int scanline, int dot) const { return scanline_ == scanline && dot_ == dot; }
 
     // Lines 0-239
-    bool isPictureLine() const;
+    bool isPictureLine() const { return scanline_ < kPictureLines; }
 
     // Line 261
-    bool isPreparationLine() const;
+    bool isPreparationLine() const { return scanline_ == kLastLine; }
 
   private:
+    static constexpr int kDotsPerLine = 341;
+    static constexpr int kLinesPerFrame = 262;
+    static constexpr int kPictureLines = 240;
+    static constexpr int kLastLine = kLinesPerFrame - 1;
+
     void startNextFrame();
 
     int scanline_ = 0;

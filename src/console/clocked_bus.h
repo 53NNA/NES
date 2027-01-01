@@ -28,10 +28,15 @@ class ClockedBus final : public Bus {
     void idle(int cycles);
 
     // For how many cycles the CPU has had to wait for the DMC, in total.
-    uint64_t waitedCycles() const;
+    uint64_t waitedCycles() const { return waitedCycles_; }
 
   private:
-    void serveDmc();
+    void serveDmc() {
+        if (dmc_.needsByte()) {
+            giveByteToDmc();
+        }
+    }
+    void giveByteToDmc();
 
     Bus& bus_;
     NesBus* nesBus_ = nullptr;  // the same bus, if it is one

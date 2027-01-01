@@ -25,13 +25,3 @@ void InterruptLines::sampleIrqs(bool frame, bool samples, bool mapper) {
                   (samples ? static_cast<uint8_t>(IrqSource::ApuSamples) : 0) |
                   (mapper ? static_cast<uint8_t>(IrqSource::Mapper) : 0);
 }
-
-bool InterruptLines::nmiPending() const { return nmiPending_; }
-
-bool InterruptLines::takeNmi() {
-    bool wasPending = nmiPending_;
-    nmiPending_ = false;
-    return wasPending;
-}
-
-bool InterruptLines::irqRequested() const { return irqSources_ != 0; }

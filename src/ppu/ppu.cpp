@@ -197,6 +197,10 @@ void Ppu::drawTile() {
         return;
     }
     uint8_t visibleBits = (mask_ & kGrayscale) != 0 ? 0x30 : 0xFF;
+    if (background == 0) {
+        std::fill_n(pixels, 8, memory_.pixelColor(0) & visibleBits);  // an empty tile
+        return;
+    }
     for (int i = 0; i < 8; i++) {
         pixels[i] = memory_.pixelColor((background >> (28 - 4 * i)) & 0x0F) & visibleBits;
     }

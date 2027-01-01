@@ -26,7 +26,7 @@ class LengthCounter {
     // Call once per CPU cycle, after clock().
     void applyWrites();
 
-    bool active() const;
+    bool active() const { return count_ > 0; }
 
   private:
     bool enabled_ = false;

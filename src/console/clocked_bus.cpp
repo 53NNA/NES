@@ -74,10 +74,7 @@ void ClockedBus::idle(int cycles) {
     }
 }
 
-void ClockedBus::serveDmc() {
-    if (!dmc_.needsByte()) {
-        return;
-    }
+void ClockedBus::giveByteToDmc() {
     uint64_t start = clock_.cycles();
 
     clock_.passCycle();  // The CPU stops...
@@ -91,5 +88,3 @@ void ClockedBus::serveDmc() {
 
     waitedCycles_ += clock_.cycles() - start;
 }
-
-uint64_t ClockedBus::waitedCycles() const { return waitedCycles_; }

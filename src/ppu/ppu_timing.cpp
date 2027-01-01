@@ -2,10 +2,6 @@
 
 namespace {
 
-constexpr int kDotsPerLine = 341;
-constexpr int kLinesPerFrame = 262;
-constexpr int kPictureLines = 240;
-constexpr int kLastLine = kLinesPerFrame - 1;
 constexpr int kLastChanceToSkip = 337;
 
 }  // namespace
@@ -28,14 +24,6 @@ void PpuTiming::advance(bool drawing) {
     }
 }
 
-void PpuTiming::skip(int dots) {
-    dot_ += dots;
-    if (dot_ >= kDotsPerLine) {
-        scanline_ += dot_ / kDotsPerLine;
-        dot_ %= kDotsPerLine;
-    }
-}
-
 void PpuTiming::startNextFrame() {
     dot_ = 0;
     scanline_ = 0;
@@ -43,9 +31,3 @@ void PpuTiming::startNextFrame() {
 }
 
 uint64_t PpuTiming::frame() const { return frame_; }
-
-bool PpuTiming::isAt(int scanline, int dot) const { return scanline_ == scanline && dot_ == dot; }
-
-bool PpuTiming::isPictureLine() const { return scanline_ < kPictureLines; }
-
-bool PpuTiming::isPreparationLine() const { return scanline_ == kLastLine; }

@@ -26,13 +26,17 @@ class InterruptLines {
     void sampleIrqs(bool frame, bool samples, bool mapper);
 
     // Is there an NMI that has not been taken yet?
-    bool nmiPending() const;
+    bool nmiPending() const { return nmiPending_; }
 
     // Was NMI switched on since the last call? Each switch-on counts once.
-    bool takeNmi();
+    bool takeNmi() {
+        bool wasPending = nmiPending_;
+        nmiPending_ = false;
+        return wasPending;
+    }
 
     // Is any device requesting an IRQ right now?
-    bool irqRequested() const;
+    bool irqRequested() const { return irqSources_ != 0; }
 
   private:
     bool nmiOn_ = false;
