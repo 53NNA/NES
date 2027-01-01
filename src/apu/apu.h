@@ -55,5 +55,6 @@ class Apu : public Bus {
     FrameCounter frameCounter_;
     Sampler sampler_;
 
+    bool pendingLengthWrites_ = false;
     bool oddCycle_ = false;
 };

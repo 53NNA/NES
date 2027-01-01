@@ -22,6 +22,9 @@ class InterruptLines {
 
     void setIrq(IrqSource source, bool on);
 
+    // Sample all three devices together at the end of a CPU cycle.
+    void sampleIrqs(bool frame, bool samples, bool mapper);
+
     // Is there an NMI that has not been taken yet?
     bool nmiPending() const;
 
