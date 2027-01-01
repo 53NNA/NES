@@ -19,9 +19,8 @@ void Clock::endCycle() {
     nmiJustArrived_ = interrupts_.nmiPending() && !wasPending;
 
     bool wasRequested = interrupts_.irqRequested();
-    interrupts_.setIrq(IrqSource::ApuFrameCounter, apu_.frameIrqRequested());
-    interrupts_.setIrq(IrqSource::ApuSamples, apu_.dmcIrqRequested());
-    interrupts_.setIrq(IrqSource::Mapper, mapper_.irqRequested());
+    interrupts_.sampleIrqs(apu_.frameIrqRequested(), apu_.dmcIrqRequested(),
+                           mapper_.irqRequested());
     irqJustArrived_ = interrupts_.irqRequested() && !wasRequested;
 }
 

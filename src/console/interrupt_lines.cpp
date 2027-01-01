@@ -16,6 +16,12 @@ void InterruptLines::setIrq(IrqSource source, bool on) {
     }
 }
 
+void InterruptLines::sampleIrqs(bool frame, bool samples, bool mapper) {
+    irqSources_ = (frame ? static_cast<uint8_t>(IrqSource::ApuFrameCounter) : 0) |
+                  (samples ? static_cast<uint8_t>(IrqSource::ApuSamples) : 0) |
+                  (mapper ? static_cast<uint8_t>(IrqSource::Mapper) : 0);
+}
+
 bool InterruptLines::nmiPending() const { return nmiPending_; }
 
 bool InterruptLines::takeNmi() {
