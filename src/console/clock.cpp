@@ -12,6 +12,8 @@ void Clock::startBatching() {
 
 void Clock::stopBatching() {
     batching_ = false;
+    statusSafeUntil_ = 0;
+    spritesSafeUntil_ = 0;
     catchUp();
 }
 
@@ -21,11 +23,30 @@ void Clock::beginCycle() {
     ppu_.run(3 * cycles - 1);
     apu_.run(cycles);
     hardwareCycles_ = cycles_;
+
+    // The CPU may change something now, so these plans are not valid any more.
+    statusSafeUntil_ = 0;
+    spritesSafeUntil_ = 0;
 }
 
 void Clock::endCycle() {
     ppu_.run(1);
     checkInterrupts();
+}
+
+void Clock::planStatusReads() {
+    // The CPU uses the bus after the second dot of a cycle, so the change must not happen
+    // before the third one.
+    if (batching_) {
+        statusSafeUntil_ = cycles_ + ppu_.dotsUntilStatusChanges() / 3;
+    }
+}
+
+void Clock::planSpriteWrites() {
+    statusSafeUntil_ = 0;  // New sprites can change the status.
+    if (batching_) {
+        spritesSafeUntil_ = cycles_ + ppu_.dotsUntilSpriteMemoryIsUsed() / 3;
+    }
 }
 
 void Clock::catchUp() {

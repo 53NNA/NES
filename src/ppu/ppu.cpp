@@ -294,14 +294,66 @@ int Ppu::dotsUntilEvent() const {
 }
 
 int Ppu::dotsUntilLinesCounted(int lines) const {
+    // The cartridge counts once per line, always at the same dot. But with tall sprites
+    // it can count several times, although never as often as this.
+    int mostPerLine = (control_ & kTallSprites) != 0 ? 10 : 1;
+    int wholeLines = (lines - 1) / mostPerLine;
     int next = dotsUntilA12Rises();
-    bool tallSprites = (control_ & kTallSprites) != 0;
-    if (lines == 1 || tallSprites) {
-        return next;  // Tall sprites can count several times per line.
+    if (wholeLines == 0) {
+        return next;
     }
-    // The cartridge counts at most once per line, always at the same dot. Only the first
-    // line of a frame can count at dot 5 and again at dot 325. It may also leave out a dot.
-    return next + (lines - 1) * kDotsPerLine - 22;
+    // The first line of a frame can count at dot 5 and again at dot 325, which is a bit
+    // less than a line. It may also leave out a dot.
+    return next + wholeLines * kDotsPerLine - 22;
+}
+
+int Ppu::dotsUntilStatusChanges() const {
+    int line = timing_.scanline();
+    int dot = timing_.dot();
+    if (inVerticalBlank_) {
+        return 0;  // Reading the status clears this flag.
+    }
+    if (line == kPreparationLine && dot >= 1) {
+        return kDotsPerLine - dot - 1;  // Not past the start of a frame (see OpenBus).
+    }
+    if (line > kVerticalBlankStart || (line == kVerticalBlankStart && dot >= 1)) {
+        return (kVerticalBlankEnd - line) * kDotsPerLine + 1 - dot;
+    }
+
+    int dots = (kVerticalBlankStart - line) * kDotsPerLine - dot;
+    if (!timing_.isPictureLine() || !isDrawingEnabled()) {
+        return dots;
+    }
+    bool tall = (control_ & kTallSprites) != 0;
+    if (!spriteOverflow_) {
+        // The PPU picks the sprites for a line at dot 257 of the line before.
+        int first = dot < kFirstSpriteDot ? line + 1 : line + 2;
+        int crowded = sprites_.nextCrowdedLine(first, spriteMemory_, tall);
+        dots = std::min(dots, (crowded - 1 - line) * kDotsPerLine + kFirstSpriteDot - dot);
+    }
+    if (!spriteZeroHit_) {
+        int left = sprites_.leftOfSpriteZero();  // on this line, or -1
+        if (left >= 0 && dot <= left) {
+            dots = std::min(dots, left + 1 - dot);
+        } else if (left >= 0 && dot <= left + 8) {
+            return 0;
+        }
+        int top = spriteMemory_.at(0) + 1;
+        int nextLine = std::max(top, line + 1);
+        if (nextLine < top + (tall ? 16 : 8)) {
+            dots = std::min(dots, (nextLine - line) * kDotsPerLine - dot);
+        }
+    }
+    return dots;
+}
+
+int Ppu::dotsUntilSpriteMemoryIsUsed() const {
+    int line = timing_.scanline();
+    int dot = timing_.dot();
+    if (line >= kFrameHeight && line < kPreparationLine) {
+        return (kPreparationLine - line) * kDotsPerLine - dot;
+    }
+    return dot < kFirstSpriteDot ? kFirstSpriteDot - dot : 0;
 }
 
 // Finds the next dot where A12 can change from 0 to 1 after it was 0 for so long that

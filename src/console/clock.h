@@ -39,6 +39,14 @@ class Clock {
         }
     }
 
+    // May the CPU read the PPU's status, or write to its sprite memory, in the next cycle
+    // although the PPU has not caught up? Programs do these two things so often that it
+    // is worth finding out. Call the plan functions after the PPU has caught up.
+    bool canReadStatusEarly() const { return cycles_ < statusSafeUntil_; }
+    bool canWriteSpritesEarly() const { return cycles_ < spritesSafeUntil_; }
+    void planStatusReads();
+    void planSpriteWrites();
+
     // True if the interrupt arrived in the very last cycle. The CPU decides what to do
     // next just before the last cycle of an instruction, so that is too late: it
     // runs one more instruction first.
@@ -60,6 +68,8 @@ class Clock {
     uint64_t cycles_ = 0;
     uint64_t hardwareCycles_ = 0;  // how far the other hardware has come
     uint64_t nextEvent_ = 0;       // when it has to catch up at the latest
+    uint64_t statusSafeUntil_ = 0;
+    uint64_t spritesSafeUntil_ = 0;
     bool batching_ = false;
 
     // The cycles in which the last interrupts arrived. At the start, there were none.

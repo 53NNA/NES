@@ -26,6 +26,13 @@ class Sprites {
     // Picks the sprites that touch `line`. Returns true if there were more than 8.
     bool prepareLine(int line, const SpriteMemory& sprites, SpriteSettings settings);
 
+    // The first line from `line` on that has more than 8 sprites, or a line far below the
+    // picture if there is none.
+    int nextCrowdedLine(int line, const SpriteMemory& sprites, bool tall) const;
+
+    // The left column of sprite zero if it is on this line, or -1.
+    int leftOfSpriteZero() const { return count_ > 0 && line_[0].isSpriteZero ? line_[0].x : -1; }
+
     // For lines without sprites.
     void clear(SpriteSettings settings);
 
@@ -59,6 +66,19 @@ class Sprites {
 
     std::array<Sprite, kMaxPerLine> line_{};
     int count_ = 0;
+
+    // Which sprites touch each line. The chip looks at all 64 sprites for every line. We
+    // do that only once, because most programs change them only between two pictures.
+    struct LineList {
+        uint8_t count;  // kMaxPerLine + 1 if there are too many
+        std::array<uint8_t, kMaxPerLine> numbers;
+    };
+    static constexpr int kLines = 241;  // The chip also picks sprites for line 240.
+
+    void updateLists(const SpriteMemory& sprites, bool tall) const;
+    mutable std::array<LineList, kLines> lists_{};
+    mutable uint32_t listsVersion_ = 0;  // of the sprite memory
+    mutable bool listsTall_ = false;
 
     // Cache the first opaque sprite at each screen column for this line.
     void buildPixels() const;

@@ -53,6 +53,11 @@ class Ppu : public Bus {
     // by itself? This may be too low, but never too high.
     int dotsUntilEvent() const;
 
+    // For how many dots does it make no difference whether the PPU runs before or after
+    // the CPU reads the status, or writes to sprite memory? Again, this may be too low.
+    int dotsUntilStatusChanges() const;
+    int dotsUntilSpriteMemoryIsUsed() const;
+
     // True while the PPU wants to interrupt the CPU: during vertical blank, if
     // the program asked for it.
     bool nmiRequested() const;
