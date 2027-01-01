@@ -16,3 +16,22 @@ compile_commands.json
 !/roms/.gitkeep
 /saves/*
 !/saves/.gitkeep
+
+# Local Android builds and configuration
+/android/.gradle/
+/android/.kotlin/
+/android/vendor/
+/android/out/
+/android/build/
+/android/app/build/
+/android/app/src/main/jniLibs/
+/android/local.properties
+/android/keystore.properties
+/android/**/.cxx/
+*.apk
+*.aab
+*.keystore
+*.jks
+*.p12
+*.sav
+*.[nN][eE][sS]
