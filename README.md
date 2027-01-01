@@ -11,6 +11,13 @@ brew install bazelisk      # provides the `bazel` command
 scripts/setup.sh           # turns on formatting at commit time (once per clone)
 ```
 
+## DragonBoard 410c (Android)
+
+For the stock Android 5.1.1 build 90, see [Android setup](android/README.md)
+before installing. Once the Mac is configured, `./android/deploy.sh --roms --buttons --reboot`
+deploys the emulator and games, installs the GPIO setup in the system post-boot
+script and verifies startup after reboot. Use `./android/deploy.sh` for app updates.
+
 ## Playing a game
 
 Put your `.nes` files in `roms/`, then:
