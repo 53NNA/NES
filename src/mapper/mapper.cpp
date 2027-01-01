@@ -12,6 +12,9 @@ constexpr uint16_t kPrgRomStart = 0x8000;
 constexpr uint16_t kChrAddressMask = 0x1FFF;
 constexpr size_t kPrgRamUnit = 8 * 1024;
 
+// Most accesses are already in range. Only divide for banks that wrap.
+size_t wrapped(size_t offset, size_t size) { return offset < size ? offset : offset % size; }
+
 void checkSize(const std::string& name, size_t size, size_t unit) {
     if (size == 0 || size % unit != 0) {
         throw CartridgeError(name + " must be a multiple of " + std::to_string(unit) +
@@ -29,7 +32,7 @@ Mapper::Mapper(Cartridge cartridge) : cartridge_(std::move(cartridge)) {
 
 uint8_t Mapper::read(uint16_t address) {
     if (address >= kPrgRomStart) {
-        return cartridge_.prgRom[prgOffset(address) % cartridge_.prgRom.size()];
+        return cartridge_.prgRom[wrapped(prgOffset(address), cartridge_.prgRom.size())];
     }
     if (address >= kPrgRamStart) {
         return cartridge_.prgRam[prgRamOffset(address) % cartridge_.prgRam.size()];
@@ -47,7 +50,7 @@ void Mapper::write(uint16_t address, uint8_t value) {
 
 uint8_t Mapper::readChr(uint16_t address) const {
     size_t offset = chrOffset(address & kChrAddressMask);
-    return cartridge_.chr[offset % cartridge_.chr.size()];
+    return cartridge_.chr[wrapped(offset, cartridge_.chr.size())];
 }
 
 void Mapper::writeChr(uint16_t address, uint8_t value) {
