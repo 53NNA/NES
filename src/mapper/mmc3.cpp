@@ -105,9 +105,9 @@ void Mmc3::ppuAddressChanged(uint16_t address) {
     a12_ = a12;
 }
 
-void Mmc3::cpuCyclePassed() {
+void Mmc3::cpuCyclesPassed(int count) {
     if (!a12_) {
-        cyclesLow_++;
+        cyclesLow_ += count;
     }
 }
 
@@ -124,3 +124,7 @@ void Mmc3::countLine() {
 }
 
 bool Mmc3::irqRequested() const { return irq_; }
+
+bool Mmc3::watchesA12() const { return true; }
+
+bool Mmc3::mayInterruptSoon() const { return irqEnabled_ && !irq_; }

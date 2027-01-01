@@ -34,7 +34,16 @@ class Sprites {
     // places that are free, it fetches tile $FF and throws the result away.
     void fetch(int dot, PpuMemory& memory);
 
+    // Does the work of all those 64 dots at once.
+    void fetchAll(const PpuMemory& memory);
+
+    // Will fetching this sprite set bit 12 of the PPU's address? `number` is 0-7.
+    bool usesSecondTable(int number) const;
+
     SpritePixel pixel(int x) const;
+
+    // Is there a sprite in the 8 columns that start at x?
+    bool touches(int x) const;
 
   private:
     static constexpr int kMaxPerLine = 8;
@@ -55,4 +64,5 @@ class Sprites {
     void buildPixels() const;
     mutable bool pixelsReady_ = false;
     mutable std::array<SpritePixel, 256> pixels_{};
+    mutable uint32_t touched_ = 0;  // one bit for each group of 8 columns
 };

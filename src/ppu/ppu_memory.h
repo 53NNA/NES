@@ -30,6 +30,9 @@ class PpuMemory {
     // use that to find out how far the picture has been drawn.
     void setAddress(uint16_t address);
 
+    // Bit 12 of the last address.
+    bool a12() const { return (address_ & 0x1000) != 0; }
+
     // What the PPU does while drawing: both of the above.
     uint8_t fetch(uint16_t address);
 
@@ -41,6 +44,7 @@ class PpuMemory {
     size_t nametableIndex(uint16_t address) const;
 
     Mapper& mapper_;
+    uint16_t address_ = 0;
     // 4 KB is enough for four-screen cartridges, which add 2 KB of their own.
     std::array<uint8_t, 4096> nametables_{};
     std::array<uint8_t, 32> palettes_{};

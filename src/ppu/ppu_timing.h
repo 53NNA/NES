@@ -17,8 +17,12 @@ class PpuTiming {
     // dot shorter, which makes the colors look cleaner on a TV.
     void advance(bool drawing);
 
-    int scanline() const;
-    int dot() const;
+    // Moves on by several dots at once. It must not go past the last line, or past
+    // the dot that may be left out.
+    void skip(int dots);
+
+    int scanline() const { return scanline_; }
+    int dot() const { return dot_; }
 
     // How many frames have been completed.
     uint64_t frame() const;

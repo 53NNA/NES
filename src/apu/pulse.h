@@ -18,6 +18,10 @@ class Pulse {
     // Every second CPU cycle.
     void tick();
 
+    // For how many ticks will the output not change? skip() does that many at once.
+    int quietTicks() const;
+    void skip(int ticks);
+
     void clockEnvelope();
     void clockLengthAndSweep();
 
@@ -27,6 +31,9 @@ class Pulse {
     const LengthCounter& length() const;
 
   private:
+    // Is it silent, no matter where in the wave it is?
+    bool silent() const;
+
     Envelope envelope_;
     Sweep sweep_;
     LengthCounter length_;

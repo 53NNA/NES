@@ -41,8 +41,16 @@ class Mapper : public Bus {
     // Some mappers watch what the console does and interrupt the CPU at the right
     // moment. The others ignore these.
     virtual void ppuAddressChanged(uint16_t address);  // the PPU uses this address now
-    virtual void cpuCyclePassed();
+    virtual void cpuCyclesPassed(int count);
     virtual bool irqRequested() const;
+    void cpuCyclePassed() { cpuCyclesPassed(1); }
+
+    // Does this mapper care about bit 12 of the PPU's address (A12)? If not, the
+    // PPU saves time by not reporting the addresses it uses while it draws.
+    virtual bool watchesA12() const;
+
+    // Could it interrupt the CPU the next time A12 changes from 0 to 1?
+    virtual bool mayInterruptSoon() const;
 
     // The memory that a battery keeps alive, if the cartridge has one.
     const std::vector<uint8_t>& prgRam() const;

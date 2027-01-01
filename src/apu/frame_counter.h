@@ -28,6 +28,13 @@ class FrameCounter {
     // Every CPU cycle.
     FrameClocks tick();
 
+    // For how many ticks will nothing happen? skip() does that many at once.
+    int quietTicks() const;
+    void skip(int ticks);
+
+    // For how many cycles is it certain that no new interrupt is requested?
+    int cyclesUntilIrq() const;
+
     bool irqRequested() const;
     void clearIrq();
 

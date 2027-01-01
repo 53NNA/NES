@@ -29,6 +29,15 @@ class Apu : public Bus {
     // Runs for one CPU cycle.
     void tick();
 
+    // Runs for many cycles. The result is the same as calling tick() for each of them,
+    // but it skips quickly over the time in which no channel changes. That only works
+    // if the CPU leaves the APU alone in the meantime.
+    void run(int cycles);
+
+    // For how many cycles can it neither start an interrupt nor need a byte for the
+    // DMC? This may be too low, but never too high.
+    int cyclesUntilEvent() const;
+
     // Only $4015 can be read. Reading it also clears the frame counter's
     // interrupt.
     uint8_t read(uint16_t address) override;
@@ -44,6 +53,11 @@ class Apu : public Bus {
     std::vector<float> takeSamples();
 
   private:
+    // For how many cycles does the output stay exactly as it is now?
+    int quietCycles() const;
+    void skipQuiet(int cycles);
+    float level() const;
+
     void writeStatus(uint8_t value);
     uint8_t readStatus();
 

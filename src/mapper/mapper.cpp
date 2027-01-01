@@ -64,9 +64,13 @@ Mirroring Mapper::mirroring() const { return cartridge_.mirroring; }
 
 void Mapper::ppuAddressChanged(uint16_t /*address*/) {}
 
-void Mapper::cpuCyclePassed() {}
+void Mapper::cpuCyclesPassed(int /*count*/) {}
 
 bool Mapper::irqRequested() const { return false; }
+
+bool Mapper::watchesA12() const { return false; }
+
+bool Mapper::mayInterruptSoon() const { return false; }
 
 const std::vector<uint8_t>& Mapper::prgRam() const { return cartridge_.prgRam; }
 

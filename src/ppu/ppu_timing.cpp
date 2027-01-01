@@ -28,15 +28,19 @@ void PpuTiming::advance(bool drawing) {
     }
 }
 
+void PpuTiming::skip(int dots) {
+    dot_ += dots;
+    if (dot_ >= kDotsPerLine) {
+        scanline_ += dot_ / kDotsPerLine;
+        dot_ %= kDotsPerLine;
+    }
+}
+
 void PpuTiming::startNextFrame() {
     dot_ = 0;
     scanline_ = 0;
     frame_++;
 }
-
-int PpuTiming::scanline() const { return scanline_; }
-
-int PpuTiming::dot() const { return dot_; }
 
 uint64_t PpuTiming::frame() const { return frame_; }
 

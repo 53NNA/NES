@@ -21,7 +21,14 @@ class Dmc {
     // Every CPU cycle.
     void tick();
 
-    bool needsByte() const;
+    // For how many ticks will the output not change? skip() does that many at once.
+    int quietTicks() const;
+    void skip(int ticks);
+
+    // For how many cycles is it certain that needsByte() stays false?
+    int cyclesUntilByteNeeded() const;
+
+    bool needsByte() const { return !hasNextByte_ && bytesLeft_ > 0 && startDelay_ == 0; }
     uint16_t byteAddress() const;
     void giveByte(uint8_t value);
 

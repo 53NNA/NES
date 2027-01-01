@@ -60,7 +60,6 @@ cc_library(
 
 cc_library(
     name = "frame",
-    srcs = ["frame.cpp"],
     hdrs = ["frame.h"],
     copts = NES_COPTS,
 )

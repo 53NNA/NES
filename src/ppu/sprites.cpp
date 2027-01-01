@@ -1,5 +1,7 @@
 #include "src/ppu/sprites.h"
 
+#include <algorithm>
+
 namespace {
 
 constexpr int kSpriteCount = 64;
@@ -85,13 +87,28 @@ void Sprites::fetch(int dot, PpuMemory& memory) {
     }
 }
 
+void Sprites::fetchAll(const PpuMemory& memory) {
+    pixelsReady_ = false;
+    for (Sprite& sprite : line_) {
+        sprite.patternLow = memory.read(sprite.patternAddress);
+        sprite.patternHigh = memory.read(sprite.patternAddress + 8);
+    }
+}
+
+bool Sprites::usesSecondTable(int number) const {
+    return (line_[number].patternAddress & 0x1000) != 0;
+}
+
 void Sprites::buildPixels() const {
     pixels_.fill(SpritePixel{});
+    touched_ = 0;
     // Fetches can stop partway through a line if rendering is turned off.
     // Decode only when the line is needed, from the bytes actually fetched.
     for (int i = 0; i < count_; ++i) {
         const Sprite& sprite = line_[i];
         bool flipped = (sprite.attributes & kFlipHorizontally) != 0;
+        touched_ |= 1u << (sprite.x / 8);
+        touched_ |= 1u << (std::min(sprite.x + 7, 255) / 8);
         for (int column = 0; column < 8 && sprite.x + column < 256; ++column) {
             int bit = flipped ? column : 7 - column;
             uint8_t color =
@@ -110,4 +127,10 @@ SpritePixel Sprites::pixel(int x) const {
     if (count_ == 0 || x < 0 || x >= 256) return SpritePixel{};
     if (!pixelsReady_) buildPixels();
     return pixels_[x];
+}
+
+bool Sprites::touches(int x) const {
+    if (count_ == 0) return false;
+    if (!pixelsReady_) buildPixels();
+    return ((touched_ >> (x / 8)) & 1) != 0;
 }

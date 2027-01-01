@@ -1,6 +1,10 @@
 #include "src/apu/frame_counter.h"
 
+#include <algorithm>
+
 namespace {
+
+constexpr int kForever = 1 << 20;
 
 // When each step happens, in CPU cycles
 constexpr int kStep1 = 7457;
@@ -53,6 +57,31 @@ FrameClocks FrameCounter::tick() {
         cycle_ = 0;
     }
     return clocks;
+}
+
+int FrameCounter::quietTicks() const {
+    if (restartDelay_ > 0) {
+        return 0;
+    }
+    for (int step : {kStep1, kStep2, kStep3, kStep4 - 1}) {
+        if (cycle_ < step) {
+            return step - 1 - cycle_;
+        }
+    }
+    // With 4 steps the end has begun, where something happens in every cycle.
+    return fiveSteps_ && cycle_ < kStep5 ? kStep5 - 1 - cycle_ : 0;
+}
+
+void FrameCounter::skip(int ticks) { cycle_ += ticks; }
+
+int FrameCounter::cyclesUntilIrq() const {
+    if (restartDelay_ > 0) {
+        return restartDelay_;
+    }
+    if (fiveSteps_ || irqDisabled_ || irq_) {
+        return kForever;
+    }
+    return std::max(kStep4 - 1 - cycle_, 1);
 }
 
 bool FrameCounter::irqRequested() const { return irq_; }

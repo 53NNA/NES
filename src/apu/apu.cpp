@@ -1,5 +1,7 @@
 #include "src/apu/apu.h"
 
+#include <algorithm>
+
 #include "src/apu/mixer.h"
 
 namespace {
@@ -54,8 +56,58 @@ void Apu::tick() {
     noise_.tick();
     dmc_.tick();
 
-    sampler_.add(mix(pulse1_.output(), pulse2_.output(), triangle_.output(), noise_.output(),
-                     dmc_.output()));
+    sampler_.add(level());
+}
+
+float Apu::level() const {
+    return mix(pulse1_.output(), pulse2_.output(), triangle_.output(), noise_.output(),
+               dmc_.output());
+}
+
+void Apu::run(int cycles) {
+    while (cycles > 0) {
+        int quiet = std::min(cycles, quietCycles());
+        if (quiet > 0) {
+            skipQuiet(quiet);
+            cycles -= quiet;
+        } else {
+            tick();
+            cycles--;
+        }
+    }
+}
+
+int Apu::quietCycles() const {
+    if (pendingLengthWrites_) {
+        return 0;
+    }
+    // The pulse channels only run in every second cycle. If the last one was odd, the
+    // next one is free.
+    int pulses = std::min(pulse1_.quietTicks(), pulse2_.quietTicks());
+    int cycles = 2 * pulses + (oddCycle_ ? 1 : 0);
+    cycles = std::min(cycles, triangle_.quietTicks());
+    cycles = std::min(cycles, noise_.quietTicks());
+    cycles = std::min(cycles, dmc_.quietTicks());
+    return std::min(cycles, frameCounter_.quietTicks());
+}
+
+void Apu::skipQuiet(int cycles) {
+    sampler_.addRepeated(level(), cycles);
+
+    int pulseTicks = (cycles + (oddCycle_ ? 0 : 1)) / 2;
+    pulse1_.skip(pulseTicks);
+    pulse2_.skip(pulseTicks);
+    triangle_.skip(cycles);
+    noise_.skip(cycles);
+    dmc_.skip(cycles);
+    frameCounter_.skip(cycles);
+    if (cycles % 2 == 1) {
+        oddCycle_ = !oddCycle_;
+    }
+}
+
+int Apu::cyclesUntilEvent() const {
+    return std::min(frameCounter_.cyclesUntilIrq(), dmc_.cyclesUntilByteNeeded());
 }
 
 uint8_t Apu::read(uint16_t address) { return address == kStatus ? readStatus() : 0; }

@@ -14,6 +14,10 @@ class Triangle {
     // Every CPU cycle.
     void tick();
 
+    // For how many ticks will the output not change? skip() does that many at once.
+    int quietTicks() const;
+    void skip(int ticks);
+
     // The linear counter is a second, more precise way to stop the sound. It
     // counts about 240 times per second.
     void clockLinearCounter();
@@ -25,6 +29,8 @@ class Triangle {
     const LengthCounter& length() const;
 
   private:
+    bool playing() const;
+
     LengthCounter length_;
 
     bool control_ = false;  // keeps the linear counter at its start value
