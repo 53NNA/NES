@@ -1,0 +1,58 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary", "cc_library")
+load("//:copts.bzl", "NES_COPTS")
+
+package(default_visibility = ["//visibility:public"])
+
+# Measures how long the emulator itself takes. See scripts/benchmark.sh.
+cc_binary(
+    name = "benchmark",
+    srcs = ["benchmark.cpp"],
+    copts = NES_COPTS,
+    deps = [
+        ":results",
+        ":scenario",
+        ":state_hash",
+        "//src/cartridge:ines_loader",
+        "//src/console",
+    ],
+)
+
+# Checks that two versions of the emulator do the same. See scripts/compare-replays.sh.
+cc_binary(
+    name = "replay",
+    srcs = ["replay.cpp"],
+    copts = NES_COPTS,
+    deps = [
+        ":scenario",
+        ":state_hash",
+        "//src/cartridge:ines_loader",
+        "//src/console",
+        "//src/ppu:colors",
+    ],
+)
+
+cc_library(
+    name = "scenario",
+    srcs = ["scenario.cpp"],
+    hdrs = ["scenario.h"],
+    copts = NES_COPTS,
+    deps = [
+        "//src/console",
+        "//src/io:controller",
+    ],
+)
+
+cc_library(
+    name = "state_hash",
+    srcs = ["state_hash.cpp"],
+    hdrs = ["state_hash.h"],
+    copts = NES_COPTS,
+    deps = ["//src/console"],
+)
+
+cc_library(
+    name = "results",
+    srcs = ["results.cpp"],
+    hdrs = ["results.h"],
+    copts = NES_COPTS,
+)

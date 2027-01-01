@@ -1,0 +1,8 @@
+rom smb.nes
+setup 0
+
+press Start 60 65
+repeat Right 240 9000 300 290
+repeat A 290 9000 48 30
+repeat Start 1500 9000 500 4
+repeat Start 1530 9000 500 4

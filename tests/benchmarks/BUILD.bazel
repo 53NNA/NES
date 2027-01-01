@@ -1,0 +1,23 @@
+load("@rules_cc//cc:defs.bzl", "cc_test")
+load("//:copts.bzl", "NES_COPTS")
+
+cc_test(
+    name = "scenario_test",
+    srcs = ["scenario_test.cpp"],
+    copts = NES_COPTS,
+    deps = [
+        "//benchmarks:scenario",
+        "//tests/mapper:test_cartridge",
+        "@googletest//:gtest_main",
+    ],
+)
+
+cc_test(
+    name = "results_test",
+    srcs = ["results_test.cpp"],
+    copts = NES_COPTS,
+    deps = [
+        "//benchmarks:results",
+        "@googletest//:gtest_main",
+    ],
+)

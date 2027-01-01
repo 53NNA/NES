@@ -1,0 +1,11 @@
+rom DuckTales (USA).nes
+setup 400
+
+press Start 120 125
+press Start 240 245
+press A 400 405
+repeat Right 600 9000 400 330
+repeat Left 940 9000 400 50
+repeat A 620 9000 60 30
+repeat Start 3200 9000 400 4
+repeat Start 3230 9000 400 4
