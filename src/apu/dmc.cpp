@@ -1,6 +1,10 @@
 #include "src/apu/dmc.h"
 
+#include <algorithm>
+
 namespace {
+
+constexpr int kForever = 1 << 20;
 
 // CPU cycles for each bit
 constexpr int kPeriods[16] = {428, 380, 340, 320, 286, 254, 226, 214,
@@ -76,7 +80,23 @@ void Dmc::playBit() {
     }
 }
 
-bool Dmc::needsByte() const { return !hasNextByte_ && bytesLeft_ > 0 && startDelay_ == 0; }
+int Dmc::quietTicks() const { return timer_; }
+
+void Dmc::skip(int ticks) {
+    startDelay_ = std::max(startDelay_ - ticks, 0);
+    timer_ -= ticks;
+}
+
+int Dmc::cyclesUntilByteNeeded() const {
+    if (bytesLeft_ == 0) {
+        return kForever;
+    }
+    if (!hasNextByte_) {
+        return startDelay_;
+    }
+    // The next byte moves on when the last bit of this one has been played.
+    return timer_ + 1 + (bitsLeft_ - 1) * period_;
+}
 
 uint16_t Dmc::byteAddress() const { return address_; }
 

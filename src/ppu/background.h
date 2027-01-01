@@ -27,6 +27,12 @@ class Background {
     // is $0000 or $1000.
     void fetch(int dot, PpuMemory& memory, const ScrollRegisters& scroll, uint16_t patternTable);
 
+    // Does the work of 8 dots at once: shows the 8 pixels that come next, fetches a
+    // whole tile, and moves on by 7 pixels. Each group of four bits in the result is
+    // one pixel like the ones from pixel(), with the leftmost in the highest bits.
+    uint32_t fetchWholeTile(const PpuMemory& memory, const ScrollRegisters& scroll,
+                            uint16_t patternTable);
+
     // The current pixel: which palette in bits 3-2, and which of its colors in
     // bits 1-0. Returns 0 if it is transparent. `fineX` is 0-7.
     uint8_t pixel(int fineX) const;

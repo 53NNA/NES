@@ -5,6 +5,7 @@
 #include <vector>
 
 #include "src/cartridge/cartridge.h"
+#include "src/mapper/bank_table.h"
 #include "src/memory/bus.h"
 
 // The circuit inside a cartridge that decides which part of its memory the
@@ -22,6 +23,10 @@ class Mapper : public Bus {
     // not whole numbers of banks.
     explicit Mapper(Cartridge cartridge);
 
+    // The bank table points into the cartridge's memory, so a copy would be wrong.
+    Mapper(const Mapper&) = delete;
+    Mapper& operator=(const Mapper&) = delete;
+
     // The CPU's side:
     //   $4020-$5FFF  nothing: reads give 0
     //   $6000-$7FFF  PRG RAM
@@ -34,6 +39,10 @@ class Mapper : public Bus {
     uint8_t readChr(uint16_t address) const;
     void writeChr(uint16_t address, uint8_t value);
 
+    // From now on, the table always says where the banks are. Reading from the table
+    // gives the same as read() and readChr(), but is faster.
+    const BankTable& keepBankTable();
+
     // How this cartridge arranges the background screens. On simple boards this is
     // fixed. Others let the program change it.
     virtual Mirroring mirroring() const;
@@ -41,8 +50,17 @@ class Mapper : public Bus {
     // Some mappers watch what the console does and interrupt the CPU at the right
     // moment. The others ignore these.
     virtual void ppuAddressChanged(uint16_t address);  // the PPU uses this address now
-    virtual void cpuCyclePassed();
+    virtual void cpuCyclesPassed(int count);
     virtual bool irqRequested() const;
+    void cpuCyclePassed() { cpuCyclesPassed(1); }
+
+    // Does this mapper care about bit 12 of the PPU's address (A12)? If not, the
+    // PPU saves time by not reporting the addresses it uses while it draws.
+    virtual bool watchesA12() const;
+
+    // How many lines does it still have to count until it interrupts the CPU? 0 if it
+    // will not do that.
+    virtual int linesUntilIrq() const;
 
     // The memory that a battery keeps alive, if the cartridge has one.
     const std::vector<uint8_t>& prgRam() const;
@@ -75,5 +93,13 @@ class Mapper : public Bus {
     size_t prgRomSize() const;
 
   private:
+    void updateBankTable();
+
     Cartridge cartridge_;
+    BankTable bankTable_;
+    bool keepsBankTable_ = false;
 };
+
+// Where a nametable (0-3) starts in the PPU's memory. Nametables with the same start
+// share their memory.
+uint16_t nametableStart(Mirroring mirroring, int nametable);

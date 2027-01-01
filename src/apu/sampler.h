@@ -12,11 +12,15 @@ class Sampler {
     // Every CPU cycle, with a level between 0 and 1.
     void add(float level);
 
+    // The same as calling add() `cycles` times with this level.
+    void addRepeated(float level, int cycles);
+
     // Returns the samples since the last call, between -1 and 1. If nobody takes
     // them for a second, the rest is thrown away.
     std::vector<float> take();
 
   private:
+    void finishSample();
     float removeOffset(float level);
 
     std::vector<float> samples_;

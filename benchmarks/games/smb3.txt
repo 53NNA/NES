@@ -1,0 +1,11 @@
+rom Super Mario Bros. 3 (USA) (Rev 1).nes
+setup 800
+
+press Start 200 205
+press Start 300 305
+press Right 680 720
+press Up 760 800
+press A 840 845
+repeat Right 1000 9000 300 290
+repeat A 1040 9000 60 30
+repeat Up 1300 9000 110 25

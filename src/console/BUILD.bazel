@@ -32,6 +32,7 @@ cc_library(
         ":clock",
         "//src/apu:dmc",
         "//src/memory:bus",
+        "//src/memory:nes_bus",
     ],
 )
 

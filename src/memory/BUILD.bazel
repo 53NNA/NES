@@ -22,5 +22,8 @@ cc_library(
     srcs = ["nes_bus.cpp"],
     hdrs = ["nes_bus.h"],
     copts = NES_COPTS,
-    deps = [":bus"],
+    deps = [
+        ":bus",
+        "//src/mapper:bank_table",
+    ],
 )

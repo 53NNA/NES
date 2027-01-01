@@ -14,6 +14,10 @@ class Noise {
     // Every CPU cycle.
     void tick();
 
+    // For how many ticks will the output not change? skip() does that many at once.
+    int quietTicks() const;
+    void skip(int ticks);
+
     void clockEnvelope();
     void clockLength();
 
@@ -23,6 +27,9 @@ class Noise {
     const LengthCounter& length() const;
 
   private:
+    bool silent() const;
+    void makeNextBit();
+
     Envelope envelope_;
     LengthCounter length_;
 

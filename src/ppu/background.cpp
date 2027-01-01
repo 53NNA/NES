@@ -47,4 +47,19 @@ void Background::loadShiftRegisters() {
     pixels_ = (pixels_ & 0xffffffff00000000ULL) | next;
 }
 
+uint32_t Background::fetchWholeTile(const PpuMemory& memory, const ScrollRegisters& scroll,
+                                    uint16_t patternTable) {
+    loadShiftRegisters();  // The tile before this one is complete.
+    uint32_t visible = (pixels_ << (4 * scroll.fineX())) >> 32;
+
+    tile_ = memory.read(scroll.tileAddress());
+    palette_ = (memory.read(scroll.attributeAddress()) >> scroll.attributeShift()) & 0x03;
+    uint16_t pattern = patternTable + tile_ * 16 + scroll.fineY();
+    patternLow_ = memory.read(pattern);
+    patternHigh_ = memory.read(pattern + 8);
+
+    pixels_ <<= 7 * 4;
+    return visible;
+}
+
 uint8_t Background::pixel(int fineX) const { return (pixels_ >> (60 - fineX * 4)) & 0x0F; }

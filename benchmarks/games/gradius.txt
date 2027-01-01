@@ -1,0 +1,8 @@
+rom Gradius (USA).nes
+setup 300
+
+press Start 120 125
+press Start 300 305
+repeat A 400 9000 20 10
+repeat Up 900 9000 400 40
+repeat Down 1100 9000 400 60

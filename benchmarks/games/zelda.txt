@@ -1,0 +1,18 @@
+rom Legend of Zelda, The (USA) (Rev 1).nes
+setup 400
+
+press Start 100 105
+press Start 200 205
+press A 260 265
+press Select 300 305
+press Select 320 325
+press Select 340 345
+press Start 380 385
+press Select 440 445
+press Select 460 465
+press Select 480 485
+press Start 540 545
+repeat Right 720 9000 600 200
+repeat Up 920 9000 600 100
+repeat Left 1020 9000 600 180
+repeat Down 1200 9000 600 100

@@ -18,9 +18,13 @@ class SpriteMemory {
     uint8_t read() const;
     void write(uint8_t value);
 
-    uint8_t at(uint8_t address) const;
+    uint8_t at(uint8_t address) const { return bytes_[address]; }
+
+    // Goes up with every write, so that others know when to look again.
+    uint32_t version() const { return version_; }
 
   private:
     std::array<uint8_t, 256> bytes_{};
     uint8_t address_ = 0;
+    uint32_t version_ = 1;
 };

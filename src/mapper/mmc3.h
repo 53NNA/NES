@@ -29,8 +29,10 @@ class Mmc3 : public Mapper {
 
     Mirroring mirroring() const override;
     void ppuAddressChanged(uint16_t address) override;
-    void cpuCyclePassed() override;
+    void cpuCyclesPassed(int count) override;
     bool irqRequested() const override;
+    bool watchesA12() const override;
+    int linesUntilIrq() const override;
 
   protected:
     size_t prgOffset(uint16_t address) const override;

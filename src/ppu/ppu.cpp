@@ -1,5 +1,7 @@
 #include "src/ppu/ppu.h"
 
+#include <algorithm>
+
 namespace {
 
 constexpr uint16_t kControl = 0x2000;
@@ -12,6 +14,7 @@ constexpr uint16_t kAddress = 0x2006;
 constexpr uint16_t kData = 0x2007;
 
 constexpr uint16_t kPalettes = 0x3F00;
+constexpr uint16_t kA12 = 0x1000;
 
 // Bits of $2000
 constexpr uint8_t kMoveDown = 0x04;            // $2007 moves by a row instead of a byte
@@ -36,9 +39,19 @@ constexpr uint8_t kInVerticalBlank = 0x80;
 constexpr int kVerticalBlankStart = 241;
 constexpr int kVerticalBlankEnd = 261;
 
+constexpr int kPreparationLine = 261;
+constexpr int kDotsPerLine = 341;
+constexpr int kLastDot = kDotsPerLine - 1;
+constexpr int kFirstSpriteDot = 257;
+constexpr int kLastSpriteDot = 320;
+constexpr int kLastTileDot = 336;  // of the two tiles for the next line
+
 }  // namespace
 
-Ppu::Ppu(Mapper& mapper) : memory_(mapper) {}
+Ppu::Ppu(Mapper& mapper)
+    : mapper_(mapper), memory_(mapper), cartridgeWatches_(mapper.watchesA12()) {}
+
+void Ppu::useBankTable(const BankTable& table) { memory_.useBankTable(table); }
 
 void Ppu::reset() {
     control_ = 0;
@@ -74,6 +87,334 @@ void Ppu::tick() {
     }
 }
 
+void Ppu::run(int dots) {
+    dotsDone_ = 0;
+    cyclesTold_ = 0;
+    while (dotsDone_ < dots) {
+        int batch = runBatch(dots - dotsDone_);
+        if (batch == 0) {
+            tellCyclesBefore(dotsDone_ + 1);
+            tick();
+            batch = 1;
+        }
+        dotsDone_ += batch;
+    }
+    tellCyclesBefore(dots + 1);
+}
+
+int Ppu::runBatch(int limit) {
+    int dot = timing_.dot();  // The last one that is done. The batch starts after it.
+    bool pictureLine = timing_.isPictureLine();
+    if (!pictureLine && !timing_.isPreparationLine()) {
+        return skipIdleLines(limit);
+    }
+    if (timing_.isPreparationLine() && dot == 0) {
+        return 0;  // The flags of the status are cleared at dot 1.
+    }
+
+    if (!isDrawingEnabled()) {
+        int count = 0;
+        if (dot < kFrameWidth && pictureLine) {
+            count = std::min(limit, kFrameWidth - dot);
+            drawNothing(count);
+        } else if (dot >= kFirstSpriteDot) {
+            count = std::min(limit, kLastDot - dot);
+        } else if (dot >= 1) {
+            count = std::min(limit, kFrameWidth - dot);
+        }
+        timing_.skip(count);
+        return count;
+    }
+
+    if (dot % 8 == 0 && limit >= 8) {
+        if (dot < kFrameWidth) {
+            drawTile();
+            return 8;
+        } else if (dot < kLastSpriteDot) {
+            fetchSprite((dot - kFrameWidth) / 8);
+            return 8;
+        } else if (dot < kLastTileDot) {
+            fetchTile();  // one of the first two of the next line
+            return 8;
+        }
+    }
+    if (dot == kLastTileDot + 1 && pictureLine) {
+        int count = std::min(limit, kLastDot - dot);
+        timing_.skip(count);
+        return count;
+    }
+    return 0;
+}
+
+int Ppu::skipIdleLines(int limit) {
+    int line = timing_.scanline();
+    int dot = timing_.dot();
+    int count = 0;
+    if (line < kVerticalBlankStart) {
+        count = kDotsPerLine - dot;  // up to the start of the next line
+    } else if (line > kVerticalBlankStart || dot >= 1) {
+        count = (kVerticalBlankEnd - line) * kDotsPerLine - dot;
+    }
+    count = std::min(count, limit);
+    timing_.skip(count);
+    return count;
+}
+
+// Returns the 8 pixels of the background that the PPU shows during these dots.
+uint32_t Ppu::fetchTile() {
+    if (cartridgeWatches_) {
+        tellA12(1, false);
+        tellA12(5, backgroundTable() != 0);
+    }
+    bool isFirst = timing_.dot() == 0 || timing_.dot() == kLastSpriteDot;
+    if (!isFirst) {
+        background_.shift();
+    }
+    uint32_t pixels = background_.fetchWholeTile(memory_, scroll_, backgroundTable());
+    scroll_.moveRightOneTile();
+    timing_.skip(8);
+    return pixels;
+}
+
+void Ppu::drawTile() {
+    int x = timing_.dot();
+    uint32_t background = fetchTile();
+    if (x + 8 == kFrameWidth) {
+        scroll_.moveDownOnePixel();
+    }
+    if (!timing_.isPictureLine()) {
+        return;
+    }
+
+    bool backgroundHidden =
+        (mask_ & kShowBackground) == 0 || (x == 0 && (mask_ & kShowBackgroundAtLeft) == 0);
+    if (backgroundHidden) {
+        background = 0;
+    }
+    bool spritesHidden =
+        (mask_ & kShowSprites) == 0 || (x == 0 && (mask_ & kShowSpritesAtLeft) == 0);
+
+    uint8_t* pixels = frame_.line(timing_.scanline()) + x;
+    if (!spritesHidden && sprites_.touches(x)) {
+        drawTileWithSprites(x, background, pixels);
+        return;
+    }
+    uint8_t visibleBits = (mask_ & kGrayscale) != 0 ? 0x30 : 0xFF;
+    if (background == 0) {
+        std::fill_n(pixels, 8, memory_.pixelColor(0) & visibleBits);  // an empty tile
+        return;
+    }
+    for (int i = 0; i < 8; i++) {
+        pixels[i] = memory_.pixelColor((background >> (28 - 4 * i)) & 0x0F) & visibleBits;
+    }
+}
+
+void Ppu::drawTileWithSprites(int x, uint32_t background, uint8_t* pixels) {
+    uint8_t visibleBits = (mask_ & kGrayscale) != 0 ? 0x30 : 0xFF;
+    for (int i = 0; i < 8; i++) {
+        uint8_t color =
+            combinePixels(x + i, (background >> (28 - 4 * i)) & 0x0F, sprites_.pixel(x + i));
+        pixels[i] = memory_.pixelColor(color) & visibleBits;
+    }
+}
+
+// The next pixels of the line, while the background and the sprites are both off
+void Ppu::drawNothing(int count) {
+    uint8_t color = colorWhileOff();
+    if ((mask_ & kGrayscale) != 0) {
+        color &= 0x30;
+    }
+    uint8_t* line = frame_.line(timing_.scanline());
+    std::fill_n(line + timing_.dot(), count, color);
+}
+
+// Does the 8 dots for one of the 8 places for sprites.
+void Ppu::fetchSprite(int number) {
+    if (cartridgeWatches_) {
+        tellA12(1, false);
+    }
+    timing_.skip(1);
+    spriteMemory_.setAddress(0);
+    if (number == 0) {
+        // Dot 257 also finishes the line of the background and picks the sprites.
+        background_.shift();
+        background_.fetch(kFirstSpriteDot, memory_, scroll_, backgroundTable());
+        scroll_.copyHorizontal();
+        sprites_.clear(spriteSettings());
+        if (timing_.isPictureLine() &&
+            sprites_.prepareLine(timing_.scanline() + 1, spriteMemory_, spriteSettings())) {
+            spriteOverflow_ = true;
+        }
+    }
+    if (timing_.isPreparationLine() && number >= 2 && number <= 5) {
+        scroll_.copyVertical();  // during dots 280-304
+    }
+    sprites_.fetchWhole(number, memory_);
+    if (cartridgeWatches_) {
+        tellA12(5, sprites_.usesSecondTable(number));
+    }
+    timing_.skip(7);
+}
+
+void Ppu::tellCyclesBefore(int dot) {
+    if (!cartridgeWatches_) {
+        return;
+    }
+    // A cycle counts from its third dot on.
+    int cycles = dot / 3;
+    if (cycles > cyclesTold_) {
+        mapper_.cpuCyclesPassed(cycles - cyclesTold_);
+        cyclesTold_ = cycles;
+    }
+}
+
+void Ppu::tellA12(int dot, bool high) {
+    if (high == memory_.a12()) {
+        return;
+    }
+    tellCyclesBefore(dotsDone_ + dot);
+    memory_.setAddress(high ? kA12 : 0);
+}
+
+int Ppu::dotsUntilEvent() const {
+    // These are where a picture is finished and where vertical blank starts and ends.
+    int line = timing_.scanline();
+    int dot = timing_.dot();
+    int position = line * kDotsPerLine + dot;
+    int next = 0;
+    for (int event : {kFrameHeight * kDotsPerLine, kVerticalBlankStart * kDotsPerLine + 1,
+                      kVerticalBlankEnd * kDotsPerLine + 1}) {
+        if (position < event) {
+            next = event - position;
+            break;
+        }
+    }
+    if (next == 0) {
+        // In the next frame. This one may still leave out a dot.
+        next = (kPreparationLine + 1) * kDotsPerLine - position - 1;
+    }
+    int linesUntilIrq = mapper_.linesUntilIrq();
+    if (linesUntilIrq > 0) {
+        next = std::min(next, dotsUntilLinesCounted(linesUntilIrq));
+    }
+    return std::max(next, 1);
+}
+
+int Ppu::dotsUntilLinesCounted(int lines) const {
+    // The cartridge counts once per line, always at the same dot. But with tall sprites
+    // it can count several times, although never as often as this.
+    bool tallSprites = (control_ & kTallSprites) != 0;
+    bool amongSprites = timing_.dot() >= kFirstSpriteDot && timing_.dot() <= kLastSpriteDot;
+    int mostPerLine = tallSprites || amongSprites ? 10 : 1;
+    int wholeLines = (lines - 1) / mostPerLine;
+    int next = dotsUntilA12Rises();
+    if (wholeLines == 0) {
+        return next;
+    }
+    // The first line of a frame can count at dot 5 and again at dot 325, which is a bit
+    // less than a line. It may also leave out a dot.
+    return next + wholeLines * kDotsPerLine - 22;
+}
+
+int Ppu::dotsUntilStatusChanges() const {
+    int line = timing_.scanline();
+    int dot = timing_.dot();
+    if (inVerticalBlank_) {
+        return 0;  // Reading the status clears this flag.
+    }
+    if (line == kPreparationLine && dot >= 1) {
+        return kDotsPerLine - dot - 1;  // Not past the start of a frame (see OpenBus).
+    }
+    if (line > kVerticalBlankStart || (line == kVerticalBlankStart && dot >= 1)) {
+        return (kVerticalBlankEnd - line) * kDotsPerLine + 1 - dot;
+    }
+
+    int dots = (kVerticalBlankStart - line) * kDotsPerLine - dot;
+    if (!timing_.isPictureLine() || !isDrawingEnabled()) {
+        return dots;
+    }
+    bool tall = (control_ & kTallSprites) != 0;
+    if (!spriteOverflow_) {
+        // The PPU picks the sprites for a line at dot 257 of the line before.
+        int first = dot < kFirstSpriteDot ? line + 1 : line + 2;
+        int crowded = sprites_.nextCrowdedLine(first, spriteMemory_, tall);
+        dots = std::min(dots, (crowded - 1 - line) * kDotsPerLine + kFirstSpriteDot - dot);
+    }
+    if (!spriteZeroHit_) {
+        // From dot 257 on, these are the sprites for the next line. They stay, even if the
+        // program changes the sprite memory now.
+        int left = sprites_.leftOfSpriteZero();  // or -1
+        if (left >= 0 && dot >= kFirstSpriteDot) {
+            dots = std::min(dots, kDotsPerLine - dot);
+        } else if (left >= 0 && dot <= left) {
+            dots = std::min(dots, left + 1 - dot);
+        } else if (left >= 0 && dot <= left + 8) {
+            return 0;
+        }
+        int top = spriteMemory_.at(0) + 1;
+        int nextLine = std::max(top, line + 1);
+        if (nextLine < top + (tall ? 16 : 8)) {
+            dots = std::min(dots, (nextLine - line) * kDotsPerLine - dot);
+        }
+    }
+    return dots;
+}
+
+int Ppu::dotsUntilSpriteMemoryIsUsed() const {
+    int line = timing_.scanline();
+    int dot = timing_.dot();
+    if (line >= kFrameHeight && line < kPreparationLine) {
+        return (kPreparationLine - line) * kDotsPerLine - dot;
+    }
+    return dot < kFirstSpriteDot ? kFirstSpriteDot - dot : 0;
+}
+
+// Finds the next dot where A12 can change from 0 to 1 after it was 0 for so long that
+// the cartridge counts it.
+int Ppu::dotsUntilA12Rises() const {
+    int line = timing_.scanline();
+    int dot = timing_.dot();
+    if (!isDrawingEnabled()) {
+        return kPreparationLine * kDotsPerLine;  // It only changes when the CPU wants it.
+    }
+    if (line >= kFrameHeight && line < kPreparationLine) {
+        return (kPreparationLine - line) * kDotsPerLine - dot;
+    }
+
+    bool tallSprites = (control_ & kTallSprites) != 0;
+    bool backgroundHigh = backgroundTable() != 0;
+    bool spritesHigh = tallSprites || (control_ & kSpritePatterns) != 0;
+    bool high = memory_.a12();
+
+    // Every tile and every sprite sets the address of its pixels on its fifth dot.
+    int nextFifth = dot + 1 + ((4 - dot) & 7);
+
+    // Once A12 is 1, it only drops to 0 for 4 dots between two tiles that use the same
+    // table. That is too short to count, so we can go on to the next part of the line.
+    if (backgroundHigh && !high && nextFifth < kFirstSpriteDot) {
+        return nextFifth - dot;
+    }
+    if (spritesHigh && dot < kFirstSpriteDot) {
+        return kFirstSpriteDot + 4 - dot;
+    }
+    // The sprites are already picked now, so a new setting does not change them.
+    for (; dot >= kFirstSpriteDot && nextFifth <= kLastSpriteDot; nextFifth += 8) {
+        if (sprites_.usesSecondTable((nextFifth - kFirstSpriteDot) / 8)) {
+            return nextFifth - dot;
+        }
+    }
+    bool amongNextTiles = dot > kLastSpriteDot && high;
+    if (backgroundHigh && !amongNextTiles && nextFifth < 337) {
+        return std::max(nextFifth, kLastSpriteDot + 5) - dot;
+    }
+    // Look again at the start of the next line. This one may leave out a dot.
+    return std::max(kDotsPerLine - dot - (timing_.isPreparationLine() ? 1 : 0), 1);
+}
+
+uint16_t Ppu::backgroundTable() const {
+    return (control_ & kBackgroundPatterns) != 0 ? 0x1000 : 0x0000;
+}
+
 void Ppu::updateBackground() {
     int dot = timing_.dot();
 
@@ -81,7 +422,7 @@ void Ppu::updateBackground() {
     if (dot >= 1 && dot <= kFrameWidth) {
         if (dot != 1) background_.shift();
         if (dot & 1) {
-            background_.fetch(dot, memory_, scroll_, (control_ & kBackgroundPatterns) ? 0x1000 : 0);
+            background_.fetch(dot, memory_, scroll_, backgroundTable());
         } else if (dot % 8 == 0) {
             scroll_.moveRightOneTile();
             if (dot == 256) scroll_.moveDownOnePixel();
@@ -93,7 +434,7 @@ void Ppu::updateBackground() {
     if (dot == 257 || (dot >= 322 && dot <= 337)) {
         background_.shift();
     }
-    uint16_t patternTable = (control_ & kBackgroundPatterns) != 0 ? 0x1000 : 0x0000;
+    uint16_t patternTable = backgroundTable();
     if (dot == 0 && timing_.isPictureLine()) {
         memory_.setAddress(patternTable);  // Nothing is fetched, but mappers see it.
     }
@@ -147,7 +488,7 @@ void Ppu::drawPixel() {
 
     uint8_t color = 0;
     if (isDrawingEnabled()) {
-        color = memory_.pixelColor(combinePixels(x));
+        color = memory_.pixelColor(combinePixels(x, backgroundPixel(x), spritePixel(x)));
     } else {
         color = colorWhileOff();
     }
@@ -167,10 +508,7 @@ SpritePixel Ppu::spritePixel(int x) const {
     return hidden ? SpritePixel{} : sprites_.pixel(x);
 }
 
-uint8_t Ppu::combinePixels(int x) {
-    uint8_t background = backgroundPixel(x);
-    SpritePixel sprite = spritePixel(x);
-
+uint8_t Ppu::combinePixels(int x, uint8_t background, SpritePixel sprite) {
     // Sprite zero hit: a pixel of the first sprite is on top of a pixel of the
     // background. Programs wait for it to know how far the picture has been
     // drawn. It does not matter which of the two is in front. The chip has a

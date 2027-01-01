@@ -121,3 +121,14 @@ cc_test(
         "@googletest//:gtest_main",
     ],
 )
+
+cc_test(
+    name = "apu_batch_test",
+    size = "small",
+    srcs = ["apu_batch_test.cpp"],
+    copts = NES_COPTS,
+    deps = [
+        "//src/apu",
+        "@googletest//:gtest_main",
+    ],
+)

@@ -42,5 +42,3 @@ void LengthCounter::applyWrites() {
     nextCount_ = 0;
     justCounted_ = false;
 }
-
-bool LengthCounter::active() const { return count_ > 0; }

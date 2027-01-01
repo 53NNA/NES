@@ -2,6 +2,8 @@
 
 namespace {
 
+constexpr int kForever = 1 << 20;
+
 // For how much of the time the wave is on: 1/8, 1/4, 1/2 or 3/4.
 constexpr int kShapes[4][8] = {
     {0, 1, 0, 0, 0, 0, 0, 0},
@@ -45,6 +47,19 @@ void Pulse::tick() {
     }
 }
 
+int Pulse::quietTicks() const { return silent() ? kForever : timer_; }
+
+void Pulse::skip(int ticks) {
+    if (ticks <= timer_) {
+        timer_ -= ticks;
+        return;
+    }
+    // The wave goes on, even if nobody can hear it.
+    ticks -= timer_ + 1;
+    step_ = (step_ + 1 + ticks / (period_ + 1)) % 8;
+    timer_ = period_ - ticks % (period_ + 1);
+}
+
 void Pulse::clockEnvelope() { envelope_.clock(); }
 
 void Pulse::clockLengthAndSweep() {
@@ -53,10 +68,11 @@ void Pulse::clockLengthAndSweep() {
 }
 
 int Pulse::output() const {
-    if (!length_.active() || sweep_.mutes(period_) || kShapes[duty_][step_] == 0) {
-        return 0;
-    }
-    return envelope_.volume();
+    return silent() || kShapes[duty_][step_] == 0 ? 0 : envelope_.volume();
+}
+
+bool Pulse::silent() const {
+    return !length_.active() || envelope_.volume() == 0 || sweep_.mutes(period_);
 }
 
 LengthCounter& Pulse::length() { return length_; }

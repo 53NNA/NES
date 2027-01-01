@@ -1,0 +1,11 @@
+rom Battletoads (USA).nes
+setup 2300
+
+press Start 1450 1455
+press Start 1600 1605
+press Start 1750 1755
+press Start 1900 1905
+repeat Right 2500 9000 200 120
+repeat Left 2630 9000 200 30
+repeat Up 2540 9000 200 20
+repeat B 2510 9000 24 10

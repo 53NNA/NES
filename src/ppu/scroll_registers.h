@@ -48,8 +48,8 @@ class ScrollRegisters {
     // is how far to shift the byte right to get the current tile's 2 bits.
     int attributeShift() const;
 
-    int fineX() const;
-    int fineY() const;
+    int fineX() const { return fineX_; }
+    int fineY() const { return current_ >> 12; }
 
     // Movements while drawing. Each wraps into the neighboring nametable.
     void moveRightOneTile();

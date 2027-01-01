@@ -35,6 +35,8 @@ Console::Console(Cartridge cartridge, const std::string& savePath)
     bus_.connectIoRegisters(&ioRegisters_);
     bus_.connectPpu(&ppu_);
     ioRegisters_.connectApu(&apu_);
+    bus_.useBankTable(mapper_->keepBankTable());
+    ppu_.useBankTable(mapper_->keepBankTable());
     reset();
 }
 
@@ -88,10 +90,12 @@ void Console::finishCycles(uint64_t start, int cycles, uint64_t waitedBefore) {
 }
 
 void Console::runFrame() {
+    clock_.startBatching();
     uint64_t finished = ppu_.finishedPictures();
     while (ppu_.finishedPictures() == finished) {
         step();
     }
+    clock_.stopBatching();
 }
 
 const Frame& Console::frame() const { return ppu_.frame(); }

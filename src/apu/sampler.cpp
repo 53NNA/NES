@@ -1,5 +1,7 @@
 #include "src/apu/sampler.h"
 
+#include <algorithm>
+
 namespace {
 
 constexpr int kCpuCyclesPerSecond = 1789773;
@@ -20,6 +22,28 @@ void Sampler::add(float level) {
     if (progress_ < kCpuCyclesPerSecond) {
         return;
     }
+    finishSample();
+}
+
+void Sampler::addRepeated(float level, int cycles) {
+    while (cycles > 0) {
+        // How many cycles are left until this sample is complete? (Rounded up)
+        int needed = (kCpuCyclesPerSecond - progress_ + kSampleRate - 1) / kSampleRate;
+        int now = std::min(cycles, needed);
+        // Multiplying would be faster, but it rounds differently.
+        for (int i = 0; i < now; i++) {
+            sum_ += level;
+        }
+        count_ += now;
+        progress_ += now * kSampleRate;
+        cycles -= now;
+        if (now == needed) {
+            finishSample();
+        }
+    }
+}
+
+void Sampler::finishSample() {
     progress_ -= kCpuCyclesPerSecond;
     float sample = removeOffset(sum_ / count_);
     sum_ = 0;

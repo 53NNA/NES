@@ -31,11 +31,32 @@ class Ppu : public Bus {
     // The mapper must outlive the PPU.
     explicit Ppu(Mapper& mapper);
 
+    // See PpuMemory.
+    void useBankTable(const BankTable& table);
+
     // Like the reset button: forgets the settings but keeps all memory.
     void reset();
 
     // Runs for one dot.
     void tick();
+
+    // Runs for many dots. The result is the same as calling tick() for each of them,
+    // but it is much faster, because it draws 8 pixels at a time and skips the dots
+    // where nothing happens. That only works if the CPU leaves the PPU and the
+    // cartridge alone in the meantime.
+    //
+    // It also tells the cartridge how many CPU cycles pass. The first dot must be the
+    // first one of a CPU cycle, or the one after the CPU has used the bus.
+    void run(int dots);
+
+    // For how many dots can nothing happen that the rest of the console would notice
+    // by itself? This may be too low, but never too high.
+    int dotsUntilEvent() const;
+
+    // For how many dots does it make no difference whether the PPU runs before or after
+    // the CPU reads the status, or writes to sprite memory? Again, this may be too low.
+    int dotsUntilStatusChanges() const;
+    int dotsUntilSpriteMemoryIsUsed() const;
 
     // True while the PPU wants to interrupt the CPU: during vertical blank, if
     // the program asked for it.
@@ -70,6 +91,26 @@ class Ppu : public Bus {
     // Is the PPU busy with a line right now, so that it uses the scroll position?
     bool isDrawing() const;
 
+    // Does the work of several dots if it can, but never more than `limit`. Returns
+    // how many, or 0 if the next dot needs tick().
+    int runBatch(int limit);
+    int skipIdleLines(int limit);
+    uint32_t fetchTile();
+    void drawTile();
+    void drawTileWithSprites(int x, uint32_t background, uint8_t* pixels);
+    void drawNothing(int count);
+    void fetchSprite(int number);
+
+    int dotsUntilLinesCounted(int lines) const;
+    int dotsUntilA12Rises() const;
+
+    // For run(): tells the cartridge that time has passed, or that A12 is different from
+    // dot number `dot` on, counted from the start of the batch.
+    void tellCyclesBefore(int dot);
+    void tellA12(int dot, bool high);
+
+    uint16_t backgroundTable() const;
+
     void updateBackground();
     void updateSprites();
     SpriteSettings spriteSettings() const;
@@ -79,9 +120,10 @@ class Ppu : public Bus {
 
     // Decides which of the two is in front. The result is 0-15 for a color of the
     // background, or 16-31 for a color of a sprite.
-    uint8_t combinePixels(int x);
+    uint8_t combinePixels(int x, uint8_t background, SpritePixel sprite);
     uint8_t colorWhileOff() const;
 
+    Mapper& mapper_;
     PpuMemory memory_;
     SpriteMemory spriteMemory_;
     ScrollRegisters scroll_;
@@ -101,4 +143,9 @@ class Ppu : public Bus {
     bool spriteZeroHit_ = false;
     bool spriteOverflow_ = false;
     bool skipVerticalBlank_ = false;  // see readStatus()
+
+    // Only for run()
+    bool cartridgeWatches_;
+    int dotsDone_ = 0;    // since the start of run()
+    int cyclesTold_ = 0;  // since then, how many the cartridge knows about
 };

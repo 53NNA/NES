@@ -9,7 +9,6 @@ void SpriteMemory::write(uint8_t value) {
         value &= 0b11100011;  // The chip has no memory for the other bits.
     }
     bytes_[address_] = value;
+    version_++;
     address_++;  // 8 bits, so it wraps from 255 to 0.
 }
-
-uint8_t SpriteMemory::at(uint8_t address) const { return bytes_[address]; }

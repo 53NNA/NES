@@ -67,10 +67,6 @@ int ScrollRegisters::attributeShift() const {
     return (right ? 2 : 0) + (bottom ? 4 : 0);
 }
 
-int ScrollRegisters::fineX() const { return fineX_; }
-
-int ScrollRegisters::fineY() const { return (current_ & kFineY) >> 12; }
-
 void ScrollRegisters::moveRightOneTile() {
     if ((current_ & kCoarseX) == kCoarseX) {
         current_ &= ~kCoarseX;    // back to column 0...

@@ -90,6 +90,18 @@ TEST_F(PpuDrawingTest, TallSpritesUseTwoTiles) {
     EXPECT_EQ(pixel(50, 58), kSpriteColors + 1);
 }
 
+TEST_F(PpuDrawingTest, TheSizeCanChangeWhileTheSpritesStayTheSame) {
+    makeSolidTile(2, 1);
+    makeSolidTile(3, 2);
+    setSprite(0, 10, 50, 2, 0);
+    draw(0x00, kSpritesOn);
+    EXPECT_EQ(pixel(10, 58), kBackdrop);
+    draw(0x20, kSpritesOn);
+    EXPECT_EQ(pixel(10, 58), kSpriteColors + 2);
+    draw(0x00, kSpritesOn);
+    EXPECT_EQ(pixel(10, 58), kBackdrop);
+}
+
 TEST_F(PpuDrawingTest, EarlierSpritesAreInFront) {
     makeSolidTile(1, 1);
     makeSolidTile(2, 2);

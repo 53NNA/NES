@@ -1,5 +1,11 @@
 #include "src/apu/triangle.h"
 
+namespace {
+
+constexpr int kForever = 1 << 20;
+
+}  // namespace
+
 void Triangle::write(int number, uint8_t value) {
     switch (number) {
         case 0:
@@ -28,8 +34,21 @@ void Triangle::tick() {
     timer_ = period_;
     // When it stops, the wave stays where it is instead of jumping to 0. That is
     // why this channel does not click.
-    if (length_.active() && linear_ > 0) {
+    if (playing()) {
         step_ = (step_ + 1) % 32;
+    }
+}
+
+bool Triangle::playing() const { return length_.active() && linear_ > 0; }
+
+int Triangle::quietTicks() const { return playing() ? timer_ : kForever; }
+
+void Triangle::skip(int ticks) {
+    if (ticks <= timer_) {
+        timer_ -= ticks;
+    } else {
+        ticks -= timer_ + 1;
+        timer_ = period_ - ticks % (period_ + 1);
     }
 }
 
