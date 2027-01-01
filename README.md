@@ -56,6 +56,7 @@ beginning, delete the `.sav` file. Git ignores what is inside both folders.
 | Command | What it does |
 |---|---|
 | `bazel test //...` | Build everything and run all the tests |
+| `scripts/benchmark.sh` | Measure the speed, see [benchmarks](benchmarks/README.md) |
 | `scripts/format.sh` | Format all C++ files |
 | `scripts/format.sh --check` | Report badly formatted files without changing them |
 
@@ -117,9 +118,10 @@ under `tests/`.
 | `src/mapper/nrom`, `uxrom`, `cnrom`, `axrom` | Simple mappers that switch one thing at a time: numbers 0, 2, 3 and 7 |
 | `src/mapper/mmc1` | Mapper 1: switches the program, the tiles and the mirroring |
 | `src/mapper/mmc3` | Mapper 4: switches smaller pieces, and can interrupt the CPU at a chosen line |
+| `src/mapper/bank_table.h` | Remembers where the cartridge's banks are, to find bytes quickly |
 | `src/mapper/mapper_factory` | Picks the right mapper for a cartridge |
 | `src/console/console` | The whole NES: loads a game, connects the parts and runs them |
-| `src/console/clock`, `clocked_bus` | Keep the PPU and the APU in step with the CPU |
+| `src/console/clock`, `clocked_bus` | Keep the PPU and the APU in step with the CPU, in batches where possible |
 | `src/console/interrupt_lines` | The NMI and IRQ wires into the CPU |
 | `src/app/main`, `app` | The program you run: connects the menu, the console, the window, the speaker and the keyboard |
 | `src/app/window` | Shows the picture with SDL 2 |
