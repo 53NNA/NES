@@ -49,8 +49,9 @@ class Mapper : public Bus {
     // PPU saves time by not reporting the addresses it uses while it draws.
     virtual bool watchesA12() const;
 
-    // Could it interrupt the CPU the next time A12 changes from 0 to 1?
-    virtual bool mayInterruptSoon() const;
+    // How many lines does it still have to count until it interrupts the CPU? 0 if it
+    // will not do that.
+    virtual int linesUntilIrq() const;
 
     // The memory that a battery keeps alive, if the cartridge has one.
     const std::vector<uint8_t>& prgRam() const;

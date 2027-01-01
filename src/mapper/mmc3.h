@@ -32,7 +32,7 @@ class Mmc3 : public Mapper {
     void cpuCyclesPassed(int count) override;
     bool irqRequested() const override;
     bool watchesA12() const override;
-    bool mayInterruptSoon() const override;
+    int linesUntilIrq() const override;
 
   protected:
     size_t prgOffset(uint16_t address) const override;

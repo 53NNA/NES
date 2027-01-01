@@ -70,7 +70,7 @@ bool Mapper::irqRequested() const { return false; }
 
 bool Mapper::watchesA12() const { return false; }
 
-bool Mapper::mayInterruptSoon() const { return false; }
+int Mapper::linesUntilIrq() const { return 0; }
 
 const std::vector<uint8_t>& Mapper::prgRam() const { return cartridge_.prgRam; }
 

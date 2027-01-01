@@ -87,12 +87,13 @@ class Ppu : public Bus {
     // how many, or 0 if the next dot needs tick().
     int runBatch(int limit);
     int skipIdleLines(int limit);
+    uint32_t fetchTile();
     void drawTile();
     void drawTileWithSprites(int x, uint32_t background, uint8_t* pixels);
     void drawNothing(int count);
-    void fetchSprites();
-    void fetchStartOfNextLine();
+    void fetchSprite(int number);
 
+    int dotsUntilLinesCounted(int lines) const;
     int dotsUntilA12Rises() const;
 
     // For run(): tells the cartridge that time has passed, or that A12 is different from

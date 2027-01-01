@@ -87,12 +87,11 @@ void Sprites::fetch(int dot, PpuMemory& memory) {
     }
 }
 
-void Sprites::fetchAll(const PpuMemory& memory) {
+void Sprites::fetchWhole(int number, const PpuMemory& memory) {
     pixelsReady_ = false;
-    for (Sprite& sprite : line_) {
-        sprite.patternLow = memory.read(sprite.patternAddress);
-        sprite.patternHigh = memory.read(sprite.patternAddress + 8);
-    }
+    Sprite& sprite = line_[number];
+    sprite.patternLow = memory.read(sprite.patternAddress);
+    sprite.patternHigh = memory.read(sprite.patternAddress + 8);
 }
 
 bool Sprites::usesSecondTable(int number) const {

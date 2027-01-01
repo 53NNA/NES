@@ -34,10 +34,10 @@ class Sprites {
     // places that are free, it fetches tile $FF and throws the result away.
     void fetch(int dot, PpuMemory& memory);
 
-    // Does the work of all those 64 dots at once.
-    void fetchAll(const PpuMemory& memory);
+    // Does the work of the 8 dots for one sprite at once. `number` is 0-7.
+    void fetchWhole(int number, const PpuMemory& memory);
 
-    // Will fetching this sprite set bit 12 of the PPU's address? `number` is 0-7.
+    // Does fetching this sprite set bit 12 of the PPU's address?
     bool usesSecondTable(int number) const;
 
     SpritePixel pixel(int x) const;

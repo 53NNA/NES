@@ -127,4 +127,10 @@ bool Mmc3::irqRequested() const { return irq_; }
 
 bool Mmc3::watchesA12() const { return true; }
 
-bool Mmc3::mayInterruptSoon() const { return irqEnabled_ && !irq_; }
+int Mmc3::linesUntilIrq() const {
+    if (!irqEnabled_ || irq_) {
+        return 0;
+    }
+    // Starting again takes one line.
+    return linesLeft_ == 0 || restart_ ? linesToCount_ + 1 : linesLeft_;
+}
