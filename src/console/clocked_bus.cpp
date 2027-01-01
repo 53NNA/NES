@@ -16,11 +16,14 @@ bool isMemory(uint16_t address, bool writing) {
 
 ClockedBus::ClockedBus(Bus& bus, Clock& clock, Dmc& dmc) : bus_(bus), clock_(clock), dmc_(dmc) {}
 
+ClockedBus::ClockedBus(NesBus& bus, Clock& clock, Dmc& dmc)
+    : bus_(bus), nesBus_(&bus), clock_(clock), dmc_(dmc) {}
+
 uint8_t ClockedBus::read(uint16_t address) {
     serveDmc();
     if (isMemory(address, false)) {
         clock_.passCycle();
-        return bus_.read(address);
+        return nesBus_ != nullptr ? nesBus_->read(address) : bus_.read(address);
     }
     clock_.beginCycle();
     uint8_t value = bus_.read(address);

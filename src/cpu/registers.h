@@ -26,9 +26,12 @@ struct Registers {
     uint8_t status = kUnused | kInterruptDisable;  // the flags above
     uint16_t pc = 0;                               // program counter: next byte to fetch
 
-    bool flag(Flag flag) const;
-    void setFlag(Flag flag, bool on);
+    bool flag(Flag flag) const { return (status & flag) != 0; }
+    void setFlag(Flag flag, bool on) { status = on ? status | flag : status & ~flag; }
 
     // Most instructions finish by setting Z and N from their result.
-    void setZeroAndNegative(uint8_t result);
+    void setZeroAndNegative(uint8_t result) {
+        setFlag(kZero, result == 0);
+        setFlag(kNegative, (result & 0x80) != 0);
+    }
 };

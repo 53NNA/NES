@@ -35,6 +35,8 @@ Console::Console(Cartridge cartridge, const std::string& savePath)
     bus_.connectIoRegisters(&ioRegisters_);
     bus_.connectPpu(&ppu_);
     ioRegisters_.connectApu(&apu_);
+    bus_.useBankTable(mapper_->keepBankTable());
+    ppu_.useBankTable(mapper_->keepBankTable());
     reset();
 }
 

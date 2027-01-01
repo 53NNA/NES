@@ -51,6 +51,8 @@ constexpr int kLastTileDot = 336;  // of the two tiles for the next line
 Ppu::Ppu(Mapper& mapper)
     : mapper_(mapper), memory_(mapper), cartridgeWatches_(mapper.watchesA12()) {}
 
+void Ppu::useBankTable(const BankTable& table) { memory_.useBankTable(table); }
+
 void Ppu::reset() {
     control_ = 0;
     mask_ = 0;

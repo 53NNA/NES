@@ -8,7 +8,10 @@ cc_library(
     srcs = ["ppu_memory.cpp"],
     hdrs = ["ppu_memory.h"],
     copts = NES_COPTS,
-    deps = ["//src/mapper"],
+    deps = [
+        "//src/mapper",
+        "//src/mapper:bank_table",
+    ],
 )
 
 cc_library(

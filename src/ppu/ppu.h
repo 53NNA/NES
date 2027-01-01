@@ -31,6 +31,9 @@ class Ppu : public Bus {
     // The mapper must outlive the PPU.
     explicit Ppu(Mapper& mapper);
 
+    // See PpuMemory.
+    void useBankTable(const BankTable& table);
+
     // Like the reset button: forgets the settings but keeps all memory.
     void reset();
 

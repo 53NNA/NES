@@ -3,18 +3,14 @@
 namespace {
 
 // The last address of each region.
-constexpr uint16_t kRamEnd = 0x1FFF;
 constexpr uint16_t kPpuEnd = 0x3FFF;
 constexpr uint16_t kIoRegistersEnd = 0x4017;
 constexpr uint16_t kTestRegistersEnd = 0x401F;
 
-// Keeping only the low 11 bits makes the 2 KB of RAM repeat.
-constexpr uint16_t kRamMask = 0x07FF;
-
 // Turns any mirrored PPU address into the real one, $2000-$2007. Addresses
 // outside the PPU's region are not mirrored and stay as they are.
 uint16_t removePpuMirroring(uint16_t address) {
-    if (address > kRamEnd && address <= kPpuEnd) {
+    if (address >= 0x2000 && address <= kPpuEnd) {
         return 0x2000 | (address & 0x0007);
     }
     return address;
@@ -28,17 +24,13 @@ void NesBus::connectIoRegisters(Bus* ioRegisters) { ioRegisters_ = ioRegisters; 
 
 void NesBus::connectCartridge(Bus* cartridge) { cartridge_ = cartridge; }
 
-uint8_t NesBus::read(uint16_t address) {
-    if (address <= kRamEnd) {
-        lastValue_ = ram_[address & kRamMask];
-        return lastValue_;
-    }
+void NesBus::useBankTable(const BankTable& table) { banks_ = &table; }
 
+void NesBus::readDevice(uint16_t address) {
     Bus* device = deviceAt(address);
     if (device != nullptr) {
         lastValue_ = device->read(removePpuMirroring(address));
     }
-    return lastValue_;
 }
 
 void NesBus::write(uint16_t address, uint8_t value) {

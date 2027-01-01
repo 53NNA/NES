@@ -5,6 +5,7 @@
 #include <vector>
 
 #include "src/cartridge/cartridge.h"
+#include "src/mapper/bank_table.h"
 #include "src/memory/bus.h"
 
 // The circuit inside a cartridge that decides which part of its memory the
@@ -22,6 +23,10 @@ class Mapper : public Bus {
     // not whole numbers of banks.
     explicit Mapper(Cartridge cartridge);
 
+    // The bank table points into the cartridge's memory, so a copy would be wrong.
+    Mapper(const Mapper&) = delete;
+    Mapper& operator=(const Mapper&) = delete;
+
     // The CPU's side:
     //   $4020-$5FFF  nothing: reads give 0
     //   $6000-$7FFF  PRG RAM
@@ -33,6 +38,10 @@ class Mapper : public Bus {
     // so these are separate from read() and write().
     uint8_t readChr(uint16_t address) const;
     void writeChr(uint16_t address, uint8_t value);
+
+    // From now on, the table always says where the banks are. Reading from the table
+    // gives the same as read() and readChr(), but is faster.
+    const BankTable& keepBankTable();
 
     // How this cartridge arranges the background screens. On simple boards this is
     // fixed. Others let the program change it.
@@ -84,5 +93,13 @@ class Mapper : public Bus {
     size_t prgRomSize() const;
 
   private:
+    void updateBankTable();
+
     Cartridge cartridge_;
+    BankTable bankTable_;
+    bool keepsBankTable_ = false;
 };
+
+// Where a nametable (0-3) starts in the PPU's memory. Nametables with the same start
+// share their memory.
+uint16_t nametableStart(Mirroring mirroring, int nametable);
