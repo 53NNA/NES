@@ -50,4 +50,9 @@ class Sprites {
 
     std::array<Sprite, kMaxPerLine> line_{};
     int count_ = 0;
+
+    // Cache the first opaque sprite at each screen column for this line.
+    void buildPixels() const;
+    mutable bool pixelsReady_ = false;
+    mutable std::array<SpritePixel, 256> pixels_{};
 };

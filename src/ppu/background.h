@@ -40,9 +40,7 @@ class Background {
     uint8_t patternLow_ = 0;
     uint8_t patternHigh_ = 0;
 
-    // The tile being drawn, in the high bytes, and the next one
-    uint16_t shiftPatternLow_ = 0;
-    uint16_t shiftPatternHigh_ = 0;
-    uint16_t shiftPaletteLow_ = 0;
-    uint16_t shiftPaletteHigh_ = 0;
+    // The same 16 pixels as four parallel shift registers, stored together.
+    // Each group of four bits holds one pixel (ppcc). Leftmost pixel first.
+    uint64_t pixels_ = 0;
 };

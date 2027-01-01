@@ -55,6 +55,8 @@ void Ppu::tick() {
     }
     if (timing_.isPictureLine() && timing_.dot() >= 1 && timing_.dot() <= kFrameWidth) {
         drawPixel();
+        // Sprite fetches and blanking events never happen on a visible pixel.
+        return;
     }
     updateSprites();
 
@@ -75,26 +77,32 @@ void Ppu::tick() {
 void Ppu::updateBackground() {
     int dot = timing_.dot();
 
-    // Dots 1-256 fetch the tiles of this line. Dots 321-336 fetch the first two
-    // tiles of the next line, so that they are ready when it starts.
-    if ((dot >= 2 && dot <= 257) || (dot >= 322 && dot <= 337)) {
+    // Visible dots do not need the fetches and scroll reloads of blanking.
+    if (dot >= 1 && dot <= kFrameWidth) {
+        if (dot != 1) background_.shift();
+        if (dot & 1) {
+            background_.fetch(dot, memory_, scroll_, (control_ & kBackgroundPatterns) ? 0x1000 : 0);
+        } else if (dot % 8 == 0) {
+            scroll_.moveRightOneTile();
+            if (dot == 256) scroll_.moveDownOnePixel();
+        }
+        return;
+    }
+
+    // Dots 321-336 fetch the first two tiles of the next line.
+    if (dot == 257 || (dot >= 322 && dot <= 337)) {
         background_.shift();
     }
     uint16_t patternTable = (control_ & kBackgroundPatterns) != 0 ? 0x1000 : 0x0000;
     if (dot == 0 && timing_.isPictureLine()) {
         memory_.setAddress(patternTable);  // Nothing is fetched, but mappers see it.
     }
-    if ((dot >= 1 && dot <= 257) || (dot >= 321 && dot <= 337)) {
+    if (dot == 257 || (dot >= 321 && dot <= 337)) {
         background_.fetch(dot, memory_, scroll_, patternTable);
     }
 
-    // Move the scroll position along.
-    bool isEndOfTile = dot % 8 == 0;
-    if (isEndOfTile && ((dot >= 8 && dot <= 256) || dot == 328 || dot == 336)) {
+    if (dot == 328 || dot == 336) {
         scroll_.moveRightOneTile();
-    }
-    if (dot == 256) {
-        scroll_.moveDownOnePixel();
     } else if (dot == 257) {
         scroll_.copyHorizontal();  // back to the left edge
     } else if (timing_.isPreparationLine() && dot >= 280 && dot <= 304) {
@@ -139,7 +147,7 @@ void Ppu::drawPixel() {
 
     uint8_t color = 0;
     if (isDrawingEnabled()) {
-        color = memory_.read(kPalettes + combinePixels(x));
+        color = memory_.pixelColor(combinePixels(x));
     } else {
         color = colorWhileOff();
     }

@@ -33,6 +33,10 @@ class PpuMemory {
     // What the PPU does while drawing: both of the above.
     uint8_t fetch(uint16_t address);
 
+    // combinePixels returns a resolved index (0 or a nontransparent color).
+    // None of the mirrored entries $10, $14, $18, $1C are possible here.
+    uint8_t pixelColor(uint8_t index) const { return palettes_[index]; }
+
   private:
     size_t nametableIndex(uint16_t address) const;
 

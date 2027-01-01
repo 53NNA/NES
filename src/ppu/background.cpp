@@ -1,11 +1,8 @@
 #include "src/ppu/background.h"
 
-void Background::shift() {
-    shiftPatternLow_ <<= 1;
-    shiftPatternHigh_ <<= 1;
-    shiftPaletteLow_ <<= 1;
-    shiftPaletteHigh_ <<= 1;
-}
+#include <array>
+
+void Background::shift() { pixels_ <<= 4; }
 
 void Background::fetch(int dot, PpuMemory& memory, const ScrollRegisters& scroll,
                        uint16_t patternTable) {
@@ -32,19 +29,22 @@ void Background::fetch(int dot, PpuMemory& memory, const ScrollRegisters& scroll
 }
 
 void Background::loadShiftRegisters() {
-    shiftPatternLow_ = (shiftPatternLow_ & 0xFF00) | patternLow_;
-    shiftPatternHigh_ = (shiftPatternHigh_ & 0xFF00) | patternHigh_;
-    // The whole tile uses the same palette, so repeat its bits 8 times.
-    shiftPaletteLow_ = (shiftPaletteLow_ & 0xFF00) | ((palette_ & 1) != 0 ? 0xFF : 0x00);
-    shiftPaletteHigh_ = (shiftPaletteHigh_ & 0xFF00) | ((palette_ & 2) != 0 ? 0xFF : 0x00);
+    // Each bit of a pattern byte belongs to a different pixel. Spread the bits
+    // four places apart so the two planes can be combined eight pixels at once.
+    static constexpr auto spread = [] {
+        std::array<uint32_t, 256> table{};
+        for (unsigned byte = 0; byte < table.size(); ++byte) {
+            for (int bit = 0; bit < 8; ++bit) {
+                table[byte] |= ((byte >> bit) & 1u) << (4 * bit);
+            }
+        }
+        return table;
+    }();
+    uint32_t colors = spread[patternLow_] | (spread[patternHigh_] << 1);
+    // A zero color is transparent, regardless of palette.
+    uint32_t opaque = spread[patternLow_ | patternHigh_];
+    uint32_t next = colors | (opaque * (palette_ << 2));
+    pixels_ = (pixels_ & 0xffffffff00000000ULL) | next;
 }
 
-uint8_t Background::pixel(int fineX) const {
-    int bit = 15 - fineX;
-    uint8_t color = ((shiftPatternLow_ >> bit) & 1) | (((shiftPatternHigh_ >> bit) & 1) << 1);
-    if (color == 0) {
-        return 0;
-    }
-    uint8_t palette = ((shiftPaletteLow_ >> bit) & 1) | (((shiftPaletteHigh_ >> bit) & 1) << 1);
-    return (palette << 2) | color;
-}
+uint8_t Background::pixel(int fineX) const { return (pixels_ >> (60 - fineX * 4)) & 0x0F; }
