@@ -51,6 +51,9 @@ sync_roms() {
     echo "Copied $count ROMs. Existing files with other names were left in place."
 }
 case "${1:-}" in
+    home-on|home-off)
+        source home.sh
+        set_console_home "$1" ;;
     serial) printf '%s\n' "$serial" ;;
     buttons-preflight|buttons-install|buttons-remove|buttons-status|buttons-reboot)
         # Reuse the already selected ADB transport.
@@ -78,6 +81,6 @@ case "${1:-}" in
         board push out/libs/arm64-v8a/padinput /data/local/tmp/nes53-pad
         board shell chmod 700 /data/local/tmp/nes53-pad
         board shell /data/local/tmp/nes53-pad "$1" ;;
-    logs) board logcat -d -s Menu53 NESpad NESperf SDL SDLActivity AndroidRuntime DEBUG libc ;;
-    *) echo 'Choose check, install, sync, launch, logs, --test-a, --test, --play --unplug, buttons-status, buttons-remove or buttons-reboot.' >&2; exit 2 ;;
+    logs) board logcat -d -s NEShome Menu53 NESpad NESperf SDL SDLActivity AndroidRuntime DEBUG libc ;;
+    *) echo 'Choose home-on, home-off, check, install, sync, launch, logs, --test-a, --test, --play --unplug, buttons-status, buttons-remove or buttons-reboot.' >&2; exit 2 ;;
 esac
