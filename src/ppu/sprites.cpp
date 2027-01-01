@@ -58,6 +58,7 @@ bool Sprites::prepareLine(int line, const SpriteMemory& sprites, SpriteSettings 
 }
 
 void Sprites::clear(SpriteSettings settings) {
+    pixelsReady_ = false;
     count_ = 0;
     for (Sprite& sprite : line_) {
         sprite = Sprite{};
@@ -66,6 +67,7 @@ void Sprites::clear(SpriteSettings settings) {
 }
 
 void Sprites::fetch(int dot, PpuMemory& memory) {
+    pixelsReady_ = false;
     Sprite& sprite = line_[(dot - kFirstFetchDot) / 8];
     switch ((dot - kFirstFetchDot) % 8) {
         case 0:
@@ -83,26 +85,29 @@ void Sprites::fetch(int dot, PpuMemory& memory) {
     }
 }
 
-SpritePixel Sprites::pixel(int x) const {
-    // If sprites overlap, the one that comes first in sprite memory wins.
-    for (int i = 0; i < count_; i++) {
+void Sprites::buildPixels() const {
+    pixels_.fill(SpritePixel{});
+    // Fetches can stop partway through a line if rendering is turned off.
+    // Decode only when the line is needed, from the bytes actually fetched.
+    for (int i = 0; i < count_; ++i) {
         const Sprite& sprite = line_[i];
-        int column = x - sprite.x;
-        if (column < 0 || column >= 8) {
-            continue;
-        }
         bool flipped = (sprite.attributes & kFlipHorizontally) != 0;
-        int bit = flipped ? column : 7 - column;  // Bit 7 is the leftmost pixel.
-        uint8_t color = ((sprite.patternLow >> bit) & 1) | (((sprite.patternHigh >> bit) & 1) << 1);
-        if (color == 0) {
-            continue;  // Transparent: look at the sprites underneath.
+        for (int column = 0; column < 8 && sprite.x + column < 256; ++column) {
+            int bit = flipped ? column : 7 - column;
+            uint8_t color =
+                ((sprite.patternLow >> bit) & 1) | (((sprite.patternHigh >> bit) & 1) << 1);
+            SpritePixel& result = pixels_[sprite.x + column];
+            if (color == 0 || result.color != 0) continue;  // First opaque pixel wins.
+            result.color = ((sprite.attributes & kPalette) << 2) | color;
+            result.behindBackground = (sprite.attributes & kBehindBackground) != 0;
+            result.isSpriteZero = sprite.isSpriteZero;
         }
-
-        SpritePixel result;
-        result.color = ((sprite.attributes & kPalette) << 2) | color;
-        result.behindBackground = (sprite.attributes & kBehindBackground) != 0;
-        result.isSpriteZero = sprite.isSpriteZero;
-        return result;
     }
-    return SpritePixel{};
+    pixelsReady_ = true;
+}
+
+SpritePixel Sprites::pixel(int x) const {
+    if (count_ == 0 || x < 0 || x >= 256) return SpritePixel{};
+    if (!pixelsReady_) buildPixels();
+    return pixels_[x];
 }
